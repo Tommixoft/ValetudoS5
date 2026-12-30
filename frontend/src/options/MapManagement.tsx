@@ -14,6 +14,7 @@ import {
     Layers as MappingPassIcon,
     LayersClear as MapResetIcon,
     Dashboard as SegmentEditIcon,
+    Tune as SegmentCleaningSettingsIcon,
     Crop as CleanupCoverageIcon,
     Download as ValetudoMapDownloadIcon,
     EditNote as MapAnnotationsIcon,
@@ -172,7 +173,9 @@ const MapManagement = (): React.ReactElement => {
         combinedVirtualRestrictionsCapabilitySupported,
         mapAnnotationsCapabilitySupported,
 
-        duststreamingCapabilitySupported
+        duststreamingCapabilitySupported,
+
+        segmentCleaningSettingsCapabilitySupported
     ] = useCapabilitiesSupported(
         Capability.PersistentMapControl,
         Capability.MappingPass,
@@ -184,7 +187,9 @@ const MapManagement = (): React.ReactElement => {
         Capability.CombinedVirtualRestrictions,
         Capability.MapAnnotations,
 
-        Capability.Duststreaming
+        Capability.Duststreaming,
+
+        Capability.MapSegmentCleaningSettings
     );
 
     const {data: duststreamingConfiguration} = useDuststreamingConfigurationQuery({
@@ -239,6 +244,18 @@ const MapManagement = (): React.ReactElement => {
             );
         }
 
+        if (segmentCleaningSettingsCapabilitySupported) {
+            items.push(
+                <LinkListMenuItem
+                    key="segmentCleaningSettings"
+                    url="/options/map_management/segment_cleaning_settings"
+                    primaryLabel="Room Settings"
+                    secondaryLabel="Choose the fan speed and number of cleanings for each room"
+                    icon={<SegmentCleaningSettingsIcon/>}
+                />
+            );
+        }
+
         if (combinedVirtualRestrictionsCapabilitySupported) {
             items.push(
                 <LinkListMenuItem
@@ -272,7 +289,8 @@ const MapManagement = (): React.ReactElement => {
         combinedVirtualRestrictionsCapabilitySupported,
         mapAnnotationsCapabilitySupported,
         mapSegmentEditCapabilitySupported,
-        mapSegmentRenameCapabilitySupported
+        mapSegmentRenameCapabilitySupported,
+        segmentCleaningSettingsCapabilitySupported
     ]);
 
     const utilityMapItems = React.useMemo(() => {

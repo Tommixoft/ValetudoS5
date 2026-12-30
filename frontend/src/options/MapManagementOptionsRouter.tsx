@@ -6,6 +6,7 @@ import {useCapabilitiesSupported} from "../CapabilitiesProvider";
 import {Capability, useDuststreamingConfigurationQuery} from "../api";
 import React from "react";
 import RobotCoverageMapPage from "../map/RobotCoverageMapPage";
+import SegmentCleaningSettings from "./SegmentCleaningSettings";
 import SpectatorMapPage from "../map/SpectatorMapPage";
 
 const OptionsRouter = (): React.ReactElement => {
@@ -18,6 +19,8 @@ const OptionsRouter = (): React.ReactElement => {
         mapAnnotationsCapabilitySupported,
 
         duststreamingSupported,
+
+        segmentCleaningSettingsSupported,
     ] = useCapabilitiesSupported(
         Capability.CombinedVirtualRestrictions,
 
@@ -26,7 +29,9 @@ const OptionsRouter = (): React.ReactElement => {
 
         Capability.MapAnnotations,
 
-        Capability.Duststreaming
+        Capability.Duststreaming,
+
+        Capability.MapSegmentCleaningSettings
     );
 
     const {data: duststreamingConfiguration} = useDuststreamingConfigurationQuery({
@@ -48,6 +53,10 @@ const OptionsRouter = (): React.ReactElement => {
                         />
                     }
                 />
+            }
+            {
+                segmentCleaningSettingsSupported &&
+                <Route path={"segment_cleaning_settings"} element={<SegmentCleaningSettings/>}/>
             }
             {
                 combinedVirtualRestrictionsCapabilitySupported &&

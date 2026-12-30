@@ -1,0 +1,89 @@
+{
+  "/api/v2/robot/capabilities/BatteryHealthCapability": {
+    "get": {
+      "tags": [
+        "BatteryHealthCapability"
+      ],
+      "summary": "Get the battery measurements",
+      "responses": {
+        "200": {
+          "description": "Ok",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "change": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Change of the cleaning time per charge since the first measurements in percent"
+                  },
+                  "measurements": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "timestamp": {
+                          "type": "string"
+                        },
+                        "batteryUsed": {
+                          "type": "number",
+                          "description": "Percentage"
+                        },
+                        "duration": {
+                          "type": "number",
+                          "description": "Seconds"
+                        },
+                        "area": {
+                          "type": "number",
+                          "description": "cm²"
+                        },
+                        "fanSpeed": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "put": {
+      "tags": [
+        "BatteryHealthCapability"
+      ],
+      "summary": "Change the battery measurements",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "reset"
+                  ]
+                }
+              },
+              "required": [
+                "action"
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/components/responses/200"
+        },
+        "400": {
+          "$ref": "#/components/responses/400"
+        }
+      }
+    }
+  }
+}

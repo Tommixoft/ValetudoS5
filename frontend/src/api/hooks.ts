@@ -79,6 +79,13 @@ import {
     sendTimerUpdate,
     sendUpdaterCommand,
     uploadUpdaterBinary,
+    fetchBatteryHealth,
+    fetchRechargeState,
+    fetchSegmentCleaningSettings,
+    fetchSegmentCleaningSettingsProperties,
+    sendBatteryHealthReset,
+    sendRechargeCommand,
+    sendSegmentCleaningSettings,
     sendValetudoEventInteraction,
     sendValetudoLogLevel,
     sendVoicePackManagementCommand,
@@ -190,6 +197,7 @@ import {
     Point,
     SetLogLevelRequest,
     Timer,
+    SegmentCleaningSettings,
     UpdaterConfiguration,
     ValetudoCustomizations,
     ValetudoEventInteractionContext,
@@ -253,6 +261,10 @@ enum QueryKey {
     TotalStatistics = "total_statistics",
     TotalStatisticsProperties = "total_statistics_properties",
     Quirks = "quirks",
+    RechargeState = "recharge_state",
+    BatteryHealth = "battery_health",
+    SegmentCleaningSettings = "segment_cleaning_settings",
+    SegmentCleaningSettingsProperties = "segment_cleaning_settings_properties",
     RobotProperties = "robot_properties",
     ValetudoCustomizations = "valetudo_customizations",
     CollisionAvoidantNavigation = "collision_avoidant_navigation",
@@ -1373,6 +1385,70 @@ export const useCombinedVirtualRestrictionsMutation = (
             });
             await options?.onSuccess?.(data, ...args);
         },
+    });
+};
+
+export const useRechargeStateQuery = (enabled: boolean) => {
+    return useQuery({
+        queryKey: [QueryKey.RechargeState],
+        queryFn: fetchRechargeState,
+
+        enabled: enabled,
+        staleTime: 5_000,
+        refetchInterval: 5_000
+    });
+};
+
+export const useRechargeCommandMutation = () => {
+    return useValetudoFetchingMutation({
+        queryKey: [QueryKey.RechargeState],
+        mutationFn: (command: "continue" | "cancel") => {
+            return sendRechargeCommand(command).then(fetchRechargeState);
+        },
+        onError: useOnCommandError(Capability.RechargeControl)
+    });
+};
+
+export const useBatteryHealthQuery = () => {
+    return useQuery({
+        queryKey: [QueryKey.BatteryHealth],
+        queryFn: fetchBatteryHealth
+    });
+};
+
+export const useBatteryHealthResetMutation = () => {
+    return useValetudoFetchingMutation({
+        queryKey: [QueryKey.BatteryHealth],
+        mutationFn: () => {
+            return sendBatteryHealthReset().then(fetchBatteryHealth);
+        },
+        onError: useOnCommandError(Capability.BatteryHealth)
+    });
+};
+
+export const useSegmentCleaningSettingsQuery = () => {
+    return useQuery({
+        queryKey: [QueryKey.SegmentCleaningSettings],
+        queryFn: fetchSegmentCleaningSettings
+    });
+};
+
+export const useSegmentCleaningSettingsMutation = () => {
+    return useValetudoFetchingMutation({
+        queryKey: [QueryKey.SegmentCleaningSettings],
+        mutationFn: (settings: SegmentCleaningSettings) => {
+            return sendSegmentCleaningSettings(settings).then(fetchSegmentCleaningSettings);
+        },
+        onError: useOnCommandError(Capability.MapSegmentCleaningSettings)
+    });
+};
+
+export const useSegmentCleaningSettingsPropertiesQuery = () => {
+    return useQuery({
+        queryKey: [QueryKey.SegmentCleaningSettingsProperties],
+        queryFn: fetchSegmentCleaningSettingsProperties,
+
+        staleTime: Infinity
     });
 };
 

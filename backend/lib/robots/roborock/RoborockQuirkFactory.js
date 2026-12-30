@@ -1,4 +1,5 @@
 const Quirk = require("../../core/Quirk");
+const RoborockRechargeController = require("./RoborockRechargeController");
 
 class RoborockQuirkFactory {
     /**
@@ -236,19 +237,15 @@ class RoborockQuirkFactory {
                         "Full cleanups require a map with rooms for this. " +
                         "If recharging did not help to finish at least one more room or zone, the robot continues until the firmware returns at 20%. " +
                         "When set to \"off\", the firmware decides, which means returning at 20% and continuing at 80%.",
-                    options: ["off", ...DOCK_LEVEL_OPTIONS],
+                    options: ["off", ...RoborockRechargeController.DOCK_LEVELS.map(formatLevel)],
                     getter: async () => {
                         const {dockLevel} = this.rechargeController.getSettings();
 
-                        return dockLevel === undefined ? "off" : `${dockLevel}%`;
+                        return dockLevel === undefined ? "off" : formatLevel(dockLevel);
                     },
                     setter: async (value) => {
-                        if (value !== "off" && !DOCK_LEVEL_OPTIONS.includes(value)) {
-                            throw new Error(`Received invalid value ${value}`);
-                        }
-
                         this.rechargeController.updateSettings({
-                            dockLevel: value === "off" ? undefined : parseInt(value)
+                            dockLevel: value === "off" ? undefined : parseLevel(value)
                         });
                     }
                 });
@@ -260,16 +257,12 @@ class RoborockQuirkFactory {
                         "It has to be at least 10% above the dock level and has no effect if that is set to \"off\". " +
                         "The robot will not continue during the do not disturb time. " +
                         "If the firmware itself returned at 20%, it may already continue at 80%.",
-                    options: RESUME_LEVEL_OPTIONS,
+                    options: RoborockRechargeController.RESUME_LEVELS.map(formatLevel),
                     getter: async () => {
-                        return `${this.rechargeController.getSettings().resumeLevel}%`;
+                        return formatLevel(this.rechargeController.getSettings().resumeLevel);
                     },
                     setter: async (value) => {
-                        if (!RESUME_LEVEL_OPTIONS.includes(value)) {
-                            throw new Error(`Received invalid value ${value}`);
-                        }
-
-                        this.rechargeController.updateSettings({resumeLevel: parseInt(value)});
+                        this.rechargeController.updateSettings({resumeLevel: parseLevel(value)});
                     }
                 });
             default:
@@ -279,23 +272,24 @@ class RoborockQuirkFactory {
 }
 
 /**
- * @param {number} min
- * @param {number} max
- * @returns {Array<string>}
+ * @param {number} level
+ * @returns {string}
  */
-function getBatteryLevelOptions(min, max) {
-    const options = [];
-
-    for (let level = min; level <= max; level += 5) {
-        options.push(`${level}%`);
-    }
-
-    return options;
+function formatLevel(level) {
+    return `${level}%`;
 }
 
-// The firmware always returns to the dock at 20%
-const DOCK_LEVEL_OPTIONS = getBatteryLevelOptions(25, 90);
-const RESUME_LEVEL_OPTIONS = getBatteryLevelOptions(35, 100);
+/**
+ * @param {string} value
+ * @returns {number}
+ */
+function parseLevel(value) {
+    if (!/^\d+%$/.test(value)) {
+        throw new Error(`Received invalid value ${value}`);
+    }
+
+    return parseInt(value);
+}
 
 RoborockQuirkFactory.KNOWN_QUIRKS = {
     BUTTON_LEDS: "57ffd1d3-306e-4451-b89c-934ec917fe7e",

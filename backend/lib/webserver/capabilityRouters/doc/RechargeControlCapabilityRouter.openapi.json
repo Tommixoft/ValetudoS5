@@ -1,0 +1,119 @@
+{
+  "/api/v2/robot/capabilities/RechargeControlCapability": {
+    "get": {
+      "tags": [
+        "RechargeControlCapability"
+      ],
+      "summary": "Get recharging during cleanups",
+      "responses": {
+        "200": {
+          "description": "Ok",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dockLevel": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Percentage. null if the firmware decides"
+                  },
+                  "resumeLevel": {
+                    "type": "number",
+                    "description": "Percentage"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "returning",
+                      "recharging",
+                      "waiting"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "put": {
+      "tags": [
+        "RechargeControlCapability"
+      ],
+      "summary": "Change recharging during cleanups",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "set_levels",
+                    "continue",
+                    "cancel"
+                  ]
+                },
+                "dockLevel": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "resumeLevel": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/components/responses/200"
+        },
+        "400": {
+          "$ref": "#/components/responses/400"
+        }
+      }
+    }
+  },
+  "/api/v2/robot/capabilities/RechargeControlCapability/properties": {
+    "get": {
+      "tags": [
+        "RechargeControlCapability"
+      ],
+      "summary": "Get the possible values for recharging during cleanups",
+      "responses": {
+        "200": {
+          "description": "Ok",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dockLevels": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "resumeLevels": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

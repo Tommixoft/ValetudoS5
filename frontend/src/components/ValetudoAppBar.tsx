@@ -18,6 +18,7 @@ import {
 import React from "react";
 import {
     AccessTime as TimeIcon,
+    BatteryStd as BatteryIcon,
     Equalizer as StatisticsIcon,
     DarkMode as DarkModeIcon,
     Map as MapManagementIcon,
@@ -137,6 +138,17 @@ const menuTree: Array<MenuEntry | MenuSubEntry | MenuSubheader> = [
     },
     {
         kind: "MenuEntry",
+        route: "/robot/battery_health",
+        title: "Battery Health",
+        menuIcon: BatteryIcon,
+        menuText: "Battery",
+        requiredCapabilities: {
+            capabilities: [Capability.BatteryHealth],
+            type: "allof"
+        }
+    },
+    {
+        kind: "MenuEntry",
         route: "/robot/camera",
         title: "Camera",
         menuIcon: CameraIcon,
@@ -175,6 +187,12 @@ const menuTree: Array<MenuEntry | MenuSubEntry | MenuSubheader> = [
         kind: "MenuSubEntry",
         route: "/options/map_management/segments",
         title: "Segment Management",
+        parentRoute: "/options/map_management"
+    },
+    {
+        kind: "MenuSubEntry",
+        route: "/options/map_management/segment_cleaning_settings",
+        title: "Room Settings",
         parentRoute: "/options/map_management"
     },
     {

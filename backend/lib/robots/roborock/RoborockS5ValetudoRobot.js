@@ -2,8 +2,11 @@ const capabilities = require("./capabilities");
 const entities = require("../../entities");
 const MiioValetudoRobot = require("../MiioValetudoRobot");
 const QuirksCapability = require("../../core/capabilities/QuirksCapability");
+const RoborockAutomationRunner = require("./RoborockAutomationRunner");
+const RoborockBatteryHealthMonitor = require("./RoborockBatteryHealthMonitor");
 const RoborockQuirkFactory = require("./RoborockQuirkFactory");
 const RoborockRechargeController = require("./RoborockRechargeController");
+const RoborockSegmentCleaningController = require("./RoborockSegmentCleaningController");
 const RoborockValetudoRobot = require("./RoborockValetudoRobot");
 
 
@@ -31,9 +34,34 @@ class RoborockS5ValetudoRobot extends RoborockValetudoRobot {
             this.registerCapability(new capability({robot: this}));
         });
 
-        this.rechargeController = new RoborockRechargeController({
-            robot: this
+        this.rechargeController = new RoborockRechargeController({robot: this});
+        this.segmentCleaningController = new RoborockSegmentCleaningController({
+            robot: this,
+            rechargeController: this.rechargeController
         });
+        const batteryHealthMonitor = new RoborockBatteryHealthMonitor({robot: this});
+
+        this.automationRunner = new RoborockAutomationRunner({
+            robot: this,
+            automations: [
+                this.rechargeController,
+                this.segmentCleaningController,
+                batteryHealthMonitor
+            ]
+        });
+
+        this.registerCapability(new capabilities.RoborockRechargeControlCapability({
+            robot: this,
+            rechargeController: this.rechargeController
+        }));
+        this.registerCapability(new capabilities.RoborockMapSegmentCleaningSettingsCapability({
+            robot: this,
+            segmentCleaningController: this.segmentCleaningController
+        }));
+        this.registerCapability(new capabilities.RoborockBatteryHealthCapability({
+            robot: this,
+            batteryHealthMonitor: batteryHealthMonitor
+        }));
 
         const quirkFactory = new RoborockQuirkFactory({
             robot: this,
@@ -53,19 +81,31 @@ class RoborockS5ValetudoRobot extends RoborockValetudoRobot {
     startup() {
         super.startup();
 
-        this.rechargeController.start();
+        this.automationRunner.start();
     }
 
     async shutdown() {
-        this.rechargeController.shutdown();
+        this.automationRunner.shutdown();
 
         await super.shutdown();
     }
 
     sendCommand(method, args = [], options = {}) {
-        this.rechargeController.handleCommand(method, args);
+        this.automationRunner.handleCommand(method, args);
 
-        return super.sendCommand(method, args, options);
+        const response = super.sendCommand(method, args, options);
+
+        if (method === "reset_map") {
+            response.then(result => {
+                if (result?.[0] === "ok") {
+                    this.segmentCleaningController.forgetSegments();
+                }
+            }).catch(() => {
+                // Handled by whatever sent the command
+            });
+        }
+
+        return response;
     }
 
     onIncomingCloudMessage(msg) {

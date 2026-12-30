@@ -1,4 +1,4 @@
-import {AttachmentStateAttributeType, DockComponentStateAttributeType} from "./RawRobotState";
+import {AttachmentStateAttributeType, DockComponentStateAttributeType, PresetValue} from "./RawRobotState";
 
 export enum Capability {
     AutoEmptyDockAutoEmptyIntervalControl = "AutoEmptyDockAutoEmptyIntervalControlCapability",
@@ -52,6 +52,9 @@ export enum Capability {
     ObstacleImages = "ObstacleImagesCapability",
     MapAnnotations = "MapAnnotationsCapability",
     Duststreaming = "DuststreamingCapability",
+    RechargeControl = "RechargeControlCapability",
+    BatteryHealth = "BatteryHealthCapability",
+    MapSegmentCleaningSettings = "MapSegmentCleaningSettingsCapability",
 }
 
 export type Point = {
@@ -545,6 +548,38 @@ export interface CombinedVirtualRestrictionsUpdateRequestParameters {
 
 export interface CombinedVirtualRestrictionsProperties {
     supportedRestrictedZoneTypes: Array<ValetudoRestrictedZoneType>
+}
+
+export interface RechargeState {
+    dockLevel: number | null;
+    resumeLevel: number;
+    status: "none" | "returning" | "recharging" | "waiting";
+}
+
+export interface BatteryMeasurement {
+    timestamp: string;
+    batteryUsed: number;
+    duration: number;
+    area: number;
+    fanSpeed: PresetValue | "mixed";
+}
+
+export interface BatteryHealth {
+    change: number | null;
+    measurements: Array<BatteryMeasurement>;
+}
+
+export interface SegmentCleaningSettings {
+    enabled: boolean;
+    segments: Record<string, {
+        fanSpeed?: PresetValue;
+        iterations?: number;
+    }>;
+}
+
+export interface SegmentCleaningSettingsProperties {
+    fanSpeeds: Array<PresetValue>;
+    maxIterations: number;
 }
 
 export interface UpdaterConfiguration {

@@ -1,15 +1,15 @@
-const DoNotDisturbCapability = require("../../core/capabilities/DoNotDisturbCapability");
 const entities = require("../../entities");
 const Logger = require("../../Logger");
+const RechargeControlCapability = require("../../core/capabilities/RechargeControlCapability");
+const RoborockAutomationUtils = require("./RoborockAutomationUtils");
 const RoborockCleanupProgress = require("./RoborockCleanupProgress");
-const Tools = require("../../utils/Tools");
 
 const stateAttrs = entities.state.attributes;
 const STATUS = stateAttrs.StatusStateAttribute.VALUE;
 const FLAG = stateAttrs.StatusStateAttribute.FLAG;
 
 /**
- * @typedef {import("./RoborockCleanupProgress").RoborockCommand} RoborockCommand
+ * @typedef {import("./RoborockAutomationRunner").RoborockCommand} RoborockCommand
  */
 
 /**
@@ -25,6 +25,7 @@ const FLAG = stateAttrs.StatusStateAttribute.FLAG;
  * @property {RoborockCommand|null} remainingCleanup
  * @property {number} resumeAttempts
  * @property {number} lastResumeAttemptAt
+ * @property {boolean} [hasManualAttempts]
  */
 
 /**
@@ -40,7 +41,7 @@ const FLAG = stateAttrs.StatusStateAttribute.FLAG;
 class RoborockRechargeController {
     /**
      * @param {object} options
-     * @param {import("./RoborockValetudoRobot")} options.robot
+     * @param {import("./RoborockS5ValetudoRobot")} options.robot
      */
     constructor(options) {
         this.robot = options.robot;
@@ -62,10 +63,7 @@ class RoborockRechargeController {
         // The status is not reliable until the firmware has fully started
         this.remainingStartupChecks = 0;
         this.hasWarnedAboutClock = false;
-
-        this.isSendingOwnCommand = false;
-        this.isShutdown = false;
-        this.nextCheckTimeout = undefined;
+        this.isWaitingForDoNotDisturb = false;
     }
 
     /**
@@ -90,6 +88,12 @@ class RoborockRechargeController {
     updateSettings(changedSettings) {
         const settings = {...this.getSettings(), ...changedSettings};
 
+        if (settings.dockLevel !== undefined && !RoborockRechargeController.DOCK_LEVELS.includes(settings.dockLevel)) {
+            throw new Error(`Invalid dock level ${settings.dockLevel}`);
+        }
+        if (!RoborockRechargeController.RESUME_LEVELS.includes(settings.resumeLevel)) {
+            throw new Error(`Invalid resume level ${settings.resumeLevel}`);
+        }
         if (settings.dockLevel !== undefined && settings.resumeLevel - settings.dockLevel < MIN_LEVEL_DIFFERENCE) {
             throw new Error(
                 `The resume level (${settings.resumeLevel}%) has to be at least ${MIN_LEVEL_DIFFERENCE}% above the dock level (${settings.dockLevel}%).`
@@ -97,6 +101,10 @@ class RoborockRechargeController {
         }
 
         this.storeData({...this.getStoredData(), ...settings});
+
+        if (settings.dockLevel === undefined) {
+            this.cancelRecharge("Custom recharge levels were turned off");
+        }
     }
 
     /**
@@ -114,39 +122,118 @@ class RoborockRechargeController {
             this.lastContinuedCleanup = pendingRecharge.lastContinuedCleanup;
             this.remainingStartupChecks = STARTUP_CHECKS;
         }
-
-        this.scheduleNextCheck();
     }
 
     /**
      * @public
+     * @returns {boolean}
      */
-    shutdown() {
-        this.isShutdown = true;
-
-        clearTimeout(this.nextCheckTimeout);
+    needsStatePolling() {
+        return this.getSettings().dockLevel !== undefined;
     }
 
     /**
-     * Has to be called for every command sent to the robot, as commands by the user take precedence over a recharge
+     * @public
+     * @returns {boolean}
+     */
+    isRechargePending() {
+        return this.recharge !== null;
+    }
+
+    /**
+     * @public
+     * @returns {import("../../core/capabilities/RechargeControlCapability").RechargeState}
+     */
+    getState() {
+        const settings = this.getSettings();
+        const robotStatus = this.robot.state.getFirstMatchingAttributeByConstructor(stateAttrs.StatusStateAttribute);
+        let status = RechargeControlCapability.STATUS.NONE;
+
+        if (this.recharge !== null) {
+            if (!this.recharge.returnConfirmed || robotStatus?.value !== STATUS.DOCKED) {
+                status = RechargeControlCapability.STATUS.RETURNING;
+            } else if (this.isWaitingForDoNotDisturb) {
+                status = RechargeControlCapability.STATUS.WAITING;
+            } else {
+                status = RechargeControlCapability.STATUS.RECHARGING;
+            }
+        }
+
+        return {
+            dockLevel: settings.dockLevel ?? null,
+            resumeLevel: settings.resumeLevel,
+            status: status
+        };
+    }
+
+    /**
+     * Continues the cleanup right away without waiting for the resume level or the end of the do not disturb time
      *
      * @public
-     * @param {string} method
-     * @param {any} args
+     * @returns {Promise<void>}
      */
-    handleCommand(method, args) {
-        if (this.isSendingOwnCommand || !USER_COMMANDS.includes(method)) {
+    async continueNow() {
+        const recharge = this.recharge;
+
+        if (recharge === null) {
+            throw new Error("There is no cleanup waiting to be continued");
+        }
+
+        await this.robot.pollState();
+
+        const status = this.robot.state.getFirstMatchingAttributeByConstructor(stateAttrs.StatusStateAttribute);
+        const battery = this.robot.state.getFirstMatchingAttributeByConstructor(stateAttrs.BatteryStateAttribute);
+
+        if (this.recharge !== recharge || status?.value !== STATUS.DOCKED) {
+            throw new Error("The cleanup can only be continued while the robot is docked");
+        }
+
+        if (Date.now() - recharge.lastResumeAttemptAt < COMMAND_GRACE_PERIOD_MS) {
+            return;
+        }
+
+        recharge.returnConfirmed = true;
+        recharge.hasManualAttempts = true;
+        const wasSent = await this.sendResumeCommand(recharge, status, battery.level);
+
+        // The user decided to continue with less battery, so not finishing a room with it does not mean that recharging is pointless
+        this.lastContinuedCleanup = null;
+        this.storePendingRecharge();
+
+        if (!wasSent) {
+            throw new Error("There are no unfinished rooms or zones known to continue with");
+        }
+    }
+
+    /**
+     * Leaves the robot in the dock
+     *
+     * @public
+     */
+    cancel() {
+        this.cancelRecharge("It was cancelled by the user");
+    }
+
+    /**
+     * Commands by the user take precedence over a recharge
+     *
+     * @public
+     * @param {RoborockCommand} command
+     * @param {import("./RoborockAutomationRunner").RoborockAutomation|null} sender
+     */
+    handleCommand(command, sender) {
+        if (sender === this || !USER_COMMANDS.includes(command.method)) {
             return;
         }
 
         this.dockingArmed = false;
 
-        if (CLEANUP_COMMANDS.includes(method)) {
-            this.lastCleanupCommand = {method: method, args: args};
+        if (CLEANUP_COMMANDS.includes(command.method)) {
+            this.lastCleanupCommand = command;
             this.resetCleanup();
         }
 
-        this.cancelRecharge(`Received command ${method}`);
+        this.cancelRecharge(`Received command ${command.method}`);
     }
 
     /**
@@ -163,58 +250,22 @@ class RoborockRechargeController {
     }
 
     /**
-     * @private
-     */
-    scheduleNextCheck() {
-        if (this.isShutdown) {
-            return;
-        }
-
-        this.nextCheckTimeout = setTimeout(() => {
-            this.dockOrResumeIfRequired().catch(e => {
-                Logger.warn("Error while checking if the robot needs to recharge", e);
-            }).finally(() => {
-                this.scheduleNextCheck();
-            });
-        }, CHECK_INTERVAL_MS);
-    }
-
-    /**
      * @public
+     * @param {import("../../entities/state/attributes/StatusStateAttribute")} status
+     * @param {number} batteryLevel
      * @returns {Promise<void>}
      */
-    async dockOrResumeIfRequired() {
+    async handleState(status, batteryLevel) {
         const settings = this.getSettings();
 
         if (settings.dockLevel === undefined) {
-            this.cancelRecharge("Custom recharge levels were turned off");
-
-            return;
-        }
-
-        try {
-            await this.robot.pollState();
-        } catch (e) {
-            Logger.debug("Unable to poll the state for the recharge check", e);
-
-            return;
-        }
-
-        if (this.isShutdown) {
-            return;
-        }
-
-        const status = this.robot.state.getFirstMatchingAttributeByConstructor(stateAttrs.StatusStateAttribute);
-        const battery = this.robot.state.getFirstMatchingAttributeByConstructor(stateAttrs.BatteryStateAttribute);
-
-        if (!status || !battery) {
             return;
         }
 
         if (this.recharge === null) {
-            await this.dockIfRequired(status, battery.level, settings);
+            await this.dockIfRequired(status, batteryLevel, settings);
         } else {
-            await this.continueRecharge(this.recharge, status, battery.level, settings);
+            await this.continueRecharge(this.recharge, status, batteryLevel, settings);
         }
 
         this.remainingStartupChecks = Math.max(0, this.remainingStartupChecks - 1);
@@ -272,7 +323,7 @@ class RoborockRechargeController {
         Logger.info(`Battery at ${batteryLevel}%. Returning to the dock to recharge to ${settings.resumeLevel}%`);
         this.beginRecharge(remainingCleanup);
 
-        await this.sendOwnCommand({method: "app_charge", args: []});
+        await this.robot.automationRunner.sendCommand(this, {method: "app_charge", args: []});
     }
 
     /**
@@ -332,19 +383,28 @@ class RoborockRechargeController {
      * @param {number} batteryLevel
      */
     async resumeCleanup(recharge, status, batteryLevel) {
+        // Attempts by the user might have only failed because of a low battery
+        if (recharge.hasManualAttempts) {
+            recharge.hasManualAttempts = false;
+            recharge.resumeAttempts = 0;
+        }
         if (recharge.resumeAttempts >= MAX_RESUME_ATTEMPTS) {
             this.cancelRecharge(`The robot did not continue after ${recharge.resumeAttempts} attempts`);
 
             return;
         }
 
-        const dndConfiguration = await this.robot.capabilities[DoNotDisturbCapability.TYPE].getDndConfiguration();
+        const dndConfiguration = await RoborockAutomationUtils.getDoNotDisturbConfiguration(this.robot);
 
         // The user might have intervened in the meantime
-        if (this.recharge !== recharge || this.isShutdown) {
+        if (
+            this.recharge !== recharge ||
+            recharge.hasManualAttempts ||
+            this.robot.automationRunner.isShutdown
+        ) {
             return;
         }
-        if (!isClockUsable(recharge, dndConfiguration)) {
+        if (!RoborockAutomationUtils.isClockUsable(recharge.startedAt, dndConfiguration)) {
             if (!this.hasWarnedAboutClock) {
                 this.hasWarnedAboutClock = true;
                 Logger.warn("The cleanup can not be continued until the time of the robot is set. Check the NTP settings if this does not resolve itself.");
@@ -352,19 +412,33 @@ class RoborockRechargeController {
 
             return;
         }
-        if (isDoNotDisturbActive(dndConfiguration)) {
-            Logger.debug("Waiting for the end of the do not disturb time before continuing the cleanup");
+        if (RoborockAutomationUtils.isDoNotDisturbActive(dndConfiguration)) {
+            this.isWaitingForDoNotDisturb = true;
 
             return;
         }
 
-        const isRememberedByFirmware = status.flag === FLAG.RESUMABLE && recharge.resumeAttempts === 0;
+        await this.sendResumeCommand(recharge, status, batteryLevel);
+    }
+
+    /**
+     * @private
+     * @param {Recharge} recharge
+     * @param {import("../../entities/state/attributes/StatusStateAttribute")} status
+     * @param {number} batteryLevel
+     * @returns {Promise<boolean>} false if there is nothing to continue with
+     */
+    async sendResumeCommand(recharge, status, batteryLevel) {
+        const isRememberedByFirmware = (
+            status.flag === FLAG.RESUMABLE &&
+            (recharge.resumeAttempts === 0 || recharge.remainingCleanup === null)
+        );
         const command = isRememberedByFirmware ? getFirmwareResumeCommand(status) : recharge.remainingCleanup;
 
         if (command === null) {
             this.cancelRecharge("The firmware forgot the cleanup and there are no unfinished rooms or zones known");
 
-            return;
+            return false;
         }
 
         Logger.info(`Battery at ${batteryLevel}%. Continuing the cleanup with ${command.method}`, command.args);
@@ -379,7 +453,9 @@ class RoborockRechargeController {
         }
         this.storePendingRecharge();
 
-        await this.sendOwnCommand(command);
+        await this.robot.automationRunner.sendCommand(this, command);
+
+        return true;
     }
 
     /**
@@ -411,6 +487,7 @@ class RoborockRechargeController {
      * @param {RoborockCommand|null} remainingCleanup
      */
     beginRecharge(remainingCleanup) {
+        this.isWaitingForDoNotDisturb = false;
         this.recharge = {
             startedAt: Date.now(),
             returnConfirmed: false,
@@ -455,7 +532,7 @@ class RoborockRechargeController {
      * @returns {any}
      */
     getStoredData() {
-        return this.robot.config.get("robot").implementationSpecificConfig?.recharge ?? {};
+        return RoborockAutomationUtils.readStoredData(this.robot.config, "recharge");
     }
 
     /**
@@ -463,15 +540,7 @@ class RoborockRechargeController {
      * @param {object} data
      */
     storeData(data) {
-        const robotConfig = this.robot.config.get("robot");
-
-        this.robot.config.set("robot", {
-            ...robotConfig,
-            implementationSpecificConfig: {
-                ...robotConfig.implementationSpecificConfig,
-                recharge: data
-            }
-        });
+        RoborockAutomationUtils.writeStoredData(this.robot.config, "recharge", data);
     }
 
     /**
@@ -495,59 +564,6 @@ class RoborockRechargeController {
         this.rechargeCount = 0;
         this.lastCleanupFlag = null;
         this.lastContinuedCleanup = null;
-    }
-
-    /**
-     * @private
-     * @param {RoborockCommand} command
-     */
-    async sendOwnCommand(command) {
-        let response;
-
-        this.isSendingOwnCommand = true;
-        try {
-            response = this.robot.sendCommand(command.method, command.args, {});
-        } finally {
-            this.isSendingOwnCommand = false;
-        }
-
-        await response;
-    }
-}
-
-/**
- * After a reboot, the time might not have been synchronized yet.
- * Without it, neither the age of the recharge nor the do not disturb time can be checked
- *
- * @param {Recharge} recharge
- * @param {import("../../entities/core/ValetudoDNDConfiguration")} dndConfiguration
- * @returns {boolean}
- */
-function isClockUsable(recharge, dndConfiguration) {
-    const isAgeKnown = Date.now() >= recharge.startedAt;
-    const isTimeOfDayKnown = Date.now() >= Tools.GET_BUILD_TIMESTAMP().getTime();
-
-    return isAgeKnown && (isTimeOfDayKnown || !dndConfiguration.enabled);
-}
-
-/**
- * @param {import("../../entities/core/ValetudoDNDConfiguration")} dndConfiguration
- * @returns {boolean}
- */
-function isDoNotDisturbActive(dndConfiguration) {
-    if (!dndConfiguration.enabled) {
-        return false;
-    }
-
-    const now = new Date();
-    const currentMinute = now.getUTCHours() * 60 + now.getUTCMinutes();
-    const startMinute = dndConfiguration.start.hour * 60 + dndConfiguration.start.minute;
-    const endMinute = dndConfiguration.end.hour * 60 + dndConfiguration.end.minute;
-
-    if (startMinute <= endMinute) {
-        return currentMinute >= startMinute && currentMinute < endMinute;
-    } else {
-        return currentMinute >= startMinute || currentMinute < endMinute;
     }
 }
 
@@ -593,7 +609,6 @@ const USER_COMMANDS = [
     "split_segment"
 ];
 
-const CHECK_INTERVAL_MS = 30 * 1000;
 const COMMAND_GRACE_PERIOD_MS = 60 * 1000;
 const STARTUP_CHECKS = 10;
 const MAX_RECHARGE_DURATION_MS = 16 * 60 * 60 * 1000;
@@ -602,5 +617,24 @@ const MAX_RECHARGES_PER_CLEANUP = 5;
 
 const DEFAULT_RESUME_LEVEL = 80;
 const MIN_LEVEL_DIFFERENCE = 10;
+
+/**
+ * @param {number} min
+ * @param {number} max
+ * @returns {Array<number>}
+ */
+function getLevels(min, max) {
+    const levels = [];
+
+    for (let level = min; level <= max; level += 5) {
+        levels.push(level);
+    }
+
+    return levels;
+}
+
+// The firmware always returns to the dock at 20%
+RoborockRechargeController.DOCK_LEVELS = getLevels(25, 90);
+RoborockRechargeController.RESUME_LEVELS = getLevels(35, 100);
 
 module.exports = RoborockRechargeController;
