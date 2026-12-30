@@ -9,11 +9,13 @@ This is an unofficial build of [Valetudo](https://github.com/Hypfer/Valetudo) fo
 Please don't report problems with it to the Valetudo project.
 
 It adds:
-- [Custom battery levels](#custom-battery-levels) for returning to the dock and for continuing the cleanup
+- [Custom battery levels](#custom-battery-levels) for returning to the dock and for continuing the cleanup, also from [Home Assistant](#home-assistant)
+- [Room settings](#room-settings): a different fan speed and number of cleanings for each room
+- [Battery health](#battery-health): see how much the robot gets done with its battery and if it is wearing out
 - [Uploading a new version](#update-you-already-have-this-build) on the Updater page. In return, it never checks GitHub for updates,
   as the official releases don't have these changes.
 
-The custom battery levels **only work on the Roborock S5** (not the S5 Max). On all other robots, the settings don't appear and nothing changes.
+Except for uploading a new version, all of this **only works on the Roborock S5** (not the S5 Max). On all other robots, the settings don't appear and nothing changes.
 Uploading a new version isn't tied to the S5, but the file has to be built for the processor of the robot.
 
 ### Custom battery levels
@@ -42,7 +44,51 @@ Good to know:
 - If recharging doesn't help to finish at least one more room or zone, or after five recharges, the robot continues until 20%.
   If this happens often, increase the distance between the two levels.
 
-So far, this was only tested with a simulated robot. The Valetudo log shows what it does and why.
+#### Continue now
+
+While the robot recharges, the home page shows when the cleanup continues:
+
+<img src="assets/screenshots/recharge_status.png" width="300" alt="The recharge status with the Continue now and Stay docked buttons">
+
+- **Continue now** (or the start button) continues right away, even during the do not disturb time.
+- **Stay docked** cancels the rest of the cleanup.
+
+#### Home Assistant
+
+If MQTT is set up, these appear in Home Assistant automatically:
+
+| Entity | What it does |
+|---|---|
+| Recharge dock level, Recharge resume level | Change the levels, e.g. `40%` or `off` |
+| Recharge status | `none`, `returning`, `recharging` or `waiting` (for the end of the do not disturb time) |
+| Continue cleanup | The same as "Continue now" |
+
+### Room settings
+
+You can find them in **Options → Map → Room Settings**:
+
+<img src="assets/screenshots/room_settings.png" width="640" alt="The fan speed and number of cleanings of each room">
+
+- **Fan speed:** It changes automatically when the robot starts to clean another room. Afterwards, the previous one is selected again.
+- **Cleanings:** Rooms with more than one are cleaned again after the robot has finished everything else and returned to the dock.
+  This doesn't happen if you stop the cleanup or send the robot to the dock yourself.
+- It works for full cleanups and selected rooms, but not for zones.
+- If you reset the map, the room settings are deleted.
+
+### Battery health
+
+You can find it in **Robot → Battery** in the menu:
+
+<img src="assets/screenshots/battery_health.png" width="640" alt="The area and time per 10% battery over time">
+
+Every time the robot has used at least 10% of its battery during a cleanup, it notes how long it cleaned and how much area it covered.
+After six cleanups with the same fan speed, it also shows how much that changed since the first ones.
+If you replace the battery, press **Battery replaced** to start over.
+
+### Has this been tested?
+
+So far, only with a simulated robot. The Valetudo log shows what it does and why.
+The screenshots show example data.
 
 ### Which file do I need?
 
