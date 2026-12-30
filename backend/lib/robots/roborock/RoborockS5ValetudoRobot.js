@@ -3,6 +3,7 @@ const entities = require("../../entities");
 const MiioValetudoRobot = require("../MiioValetudoRobot");
 const QuirksCapability = require("../../core/capabilities/QuirksCapability");
 const RoborockQuirkFactory = require("./RoborockQuirkFactory");
+const RoborockRechargeController = require("./RoborockRechargeController");
 const RoborockValetudoRobot = require("./RoborockValetudoRobot");
 
 
@@ -30,18 +31,50 @@ class RoborockS5ValetudoRobot extends RoborockValetudoRobot {
             this.registerCapability(new capability({robot: this}));
         });
 
-        const quirkFactory = new RoborockQuirkFactory({
+        this.rechargeController = new RoborockRechargeController({
             robot: this
+        });
+
+        const quirkFactory = new RoborockQuirkFactory({
+            robot: this,
+            rechargeController: this.rechargeController
         });
         this.registerCapability(new QuirksCapability({
             robot: this,
             quirks: [
                 quirkFactory.getQuirk(RoborockQuirkFactory.KNOWN_QUIRKS.BUTTON_LEDS),
-                quirkFactory.getQuirk(RoborockQuirkFactory.KNOWN_QUIRKS.MANUAL_MAP_SEGMENT_TRIGGER)
+                quirkFactory.getQuirk(RoborockQuirkFactory.KNOWN_QUIRKS.MANUAL_MAP_SEGMENT_TRIGGER),
+                quirkFactory.getQuirk(RoborockQuirkFactory.KNOWN_QUIRKS.RECHARGE_DOCK_LEVEL),
+                quirkFactory.getQuirk(RoborockQuirkFactory.KNOWN_QUIRKS.RECHARGE_RESUME_LEVEL)
             ]
         }));
     }
 
+    startup() {
+        super.startup();
+
+        this.rechargeController.start();
+    }
+
+    async shutdown() {
+        this.rechargeController.shutdown();
+
+        await super.shutdown();
+    }
+
+    sendCommand(method, args = [], options = {}) {
+        this.rechargeController.handleCommand(method, args);
+
+        return super.sendCommand(method, args, options);
+    }
+
+    onIncomingCloudMessage(msg) {
+        if (msg.method === "event.low_power_back") {
+            this.rechargeController.handleLowBatteryReturn();
+        }
+
+        return super.onIncomingCloudMessage(msg);
+    }
 
     getModelName() {
         return "S5";

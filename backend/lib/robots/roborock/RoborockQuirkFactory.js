@@ -5,9 +5,11 @@ class RoborockQuirkFactory {
      *
      * @param {object} options
      * @param {import("./RoborockValetudoRobot")} options.robot
+     * @param {import("./RoborockRechargeController")} [options.rechargeController] Required for the recharge quirks
      */
     constructor(options) {
         this.robot = options.robot;
+        this.rechargeController = options.rechargeController;
     }
     /**
      * @param {string} id
@@ -226,11 +228,74 @@ class RoborockQuirkFactory {
                         }
                     }
                 });
+            case RoborockQuirkFactory.KNOWN_QUIRKS.RECHARGE_DOCK_LEVEL:
+                return new Quirk({
+                    id: id,
+                    title: "Recharge during cleanup: Dock level",
+                    description: "Return to the dock and recharge when the battery drops to this level during a cleanup. " +
+                        "Full cleanups require a map with rooms for this. " +
+                        "If recharging did not help to finish at least one more room or zone, the robot continues until the firmware returns at 20%. " +
+                        "When set to \"off\", the firmware decides, which means returning at 20% and continuing at 80%.",
+                    options: ["off", ...DOCK_LEVEL_OPTIONS],
+                    getter: async () => {
+                        const {dockLevel} = this.rechargeController.getSettings();
+
+                        return dockLevel === undefined ? "off" : `${dockLevel}%`;
+                    },
+                    setter: async (value) => {
+                        if (value !== "off" && !DOCK_LEVEL_OPTIONS.includes(value)) {
+                            throw new Error(`Received invalid value ${value}`);
+                        }
+
+                        this.rechargeController.updateSettings({
+                            dockLevel: value === "off" ? undefined : parseInt(value)
+                        });
+                    }
+                });
+            case RoborockQuirkFactory.KNOWN_QUIRKS.RECHARGE_RESUME_LEVEL:
+                return new Quirk({
+                    id: id,
+                    title: "Recharge during cleanup: Resume level",
+                    description: "Continue the cleanup when the battery has recharged to this level. " +
+                        "It has to be at least 10% above the dock level and has no effect if that is set to \"off\". " +
+                        "The robot will not continue during the do not disturb time. " +
+                        "If the firmware itself returned at 20%, it may already continue at 80%.",
+                    options: RESUME_LEVEL_OPTIONS,
+                    getter: async () => {
+                        return `${this.rechargeController.getSettings().resumeLevel}%`;
+                    },
+                    setter: async (value) => {
+                        if (!RESUME_LEVEL_OPTIONS.includes(value)) {
+                            throw new Error(`Received invalid value ${value}`);
+                        }
+
+                        this.rechargeController.updateSettings({resumeLevel: parseInt(value)});
+                    }
+                });
             default:
                 throw new Error(`There's no quirk with id ${id}`);
         }
     }
 }
+
+/**
+ * @param {number} min
+ * @param {number} max
+ * @returns {Array<string>}
+ */
+function getBatteryLevelOptions(min, max) {
+    const options = [];
+
+    for (let level = min; level <= max; level += 5) {
+        options.push(`${level}%`);
+    }
+
+    return options;
+}
+
+// The firmware always returns to the dock at 20%
+const DOCK_LEVEL_OPTIONS = getBatteryLevelOptions(25, 90);
+const RESUME_LEVEL_OPTIONS = getBatteryLevelOptions(35, 100);
 
 RoborockQuirkFactory.KNOWN_QUIRKS = {
     BUTTON_LEDS: "57ffd1d3-306e-4451-b89c-934ec917fe7e",
@@ -238,6 +303,8 @@ RoborockQuirkFactory.KNOWN_QUIRKS = {
     MANUAL_MAP_SEGMENT_TRIGGER: "3e467ac1-7d14-4e66-b09b-8d0554a3194e",
     MOP_DOCK_MOP_CLEANING_FREQUENCY: "c50d98fb-7e29-4d09-a577-70c95ac33239",
     MOP_DOCK_MOP_CLEANING_MODE: "b4ca6500-a461-49cb-966a-4726a33ad3df",
+    RECHARGE_DOCK_LEVEL: "c66a6211-74b8-4e86-baf4-e9b1cf871cc7",
+    RECHARGE_RESUME_LEVEL: "67890b44-296c-48ce-9078-4dfcb01ca3e2",
 };
 
 module.exports = RoborockQuirkFactory;
