@@ -9,7 +9,8 @@ This is an unofficial fork of [Valetudo](https://github.com/Hypfer/Valetudo) for
 Please don't report problems with it to the Valetudo project.
 
 It adds:
-- [Custom battery levels](#custom-battery-levels) for returning to the dock and for continuing the cleanup, also from [Home Assistant](#home-assistant)
+- [Custom battery levels](#custom-battery-levels) for returning to the dock and for continuing the cleanup, also from [Home Assistant](#home-assistant).
+  Continuing exactly where the robot stopped **requires firmware 2034**
 - [Room settings](#room-settings): a different fan speed and number of cleanings for each room
 - [Battery health](#battery-health): see how much the robot gets done with its battery and if it is wearing out
 - [Updates](#update-you-already-have-valetudos5) from the [releases of this fork](https://github.com/Tommixoft/ValetudoS5/releases) or by uploading a file. The official releases are never installed,
@@ -22,7 +23,14 @@ The version number shows what you are using: `2026.12.0-s5.3` is the third relea
 
 By itself, the S5 cleans until the battery is down to 20%, returns to the dock and continues at 80%. This can't be changed in the stock Valetudo.
 With ValetudoS5, you choose both levels. For example, with 40% and 70%, the robot returns to the dock at 40%, recharges to 70%
-and then automatically continues with what is left of the cleanup.
+and then automatically continues exactly where it stopped, even in the middle of a room.
+
+> [!IMPORTANT]
+> **This requires the robot firmware 3.5.8_002034, or 2034 for short.** It is part of the rooted image that
+> you installed on the robot, and also the one in the example of the [installation guide of Valetudo](https://valetudo.cloud/pages/installation/roborock/#ota).
+>
+> To check, open **System Information** in the menu. The firmware version has to be `002034`. This is not the version of Valetudo.
+> With any other version, the robot cleans the room it was in from the start again, and full cleanups need a map with rooms (firmware 2008 or newer).
 
 You can find the settings in **Options → Robot → Quirks**:
 
@@ -35,13 +43,11 @@ You can find the settings in **Options → Robot → Quirks**:
 
 Good to know:
 - It works for full, room and zone cleanups, no matter if they were started by you, a timer or Home Assistant.
-- Full cleanups need a map with rooms, which requires firmware 2008 or newer. Without rooms, the robot cleans until 20% as usual.
-- If the robot itself forgets the interrupted cleanup, Valetudo starts the rooms or zones that weren't finished yet.
-  The room it was in when it left is then cleaned again from the start.
-- It doesn't continue during the do not disturb time, but waits for the end of it. This also works if the robot reboots at night.
+- It doesn't continue during the do not disturb time, but waits for the end of it. This also works if the robot reboots at night,
+  but then it cleans the room it was in from the start again.
 - If you stop, pause or send the robot to the dock yourself, it stays there and doesn't continue on its own.
 - A cleanup that you start with less battery than the dock level isn't interrupted until the battery is at 20%.
-- If recharging doesn't help to finish at least one more room or zone, or after five recharges, the robot continues until 20%.
+- After five recharges during the same cleanup, the robot continues until 20%.
   If this happens often, increase the distance between the two levels.
 
 #### Continue now
@@ -87,7 +93,8 @@ If you replace the battery, press **Battery replaced** to start over.
 
 ### Has this been tested?
 
-So far, only with a simulated robot. The Valetudo log shows what it does and why.
+That the robot returns early and continues in the middle of a room was confirmed on a real S5 with firmware 2034, using a script that changes the level in the same way.
+Everything else was only tested with a simulated robot. The Valetudo log shows what it does and why.
 The screenshots show example data.
 
 ### Which file do I need?
@@ -100,6 +107,22 @@ Download one of these from the [latest release](https://github.com/Tommixoft/Val
 | `valetudo-armv7.upx` | about 14 MB | if it has less. It is the same, but compressed |
 
 Step 1 of the installation shows how much space is free. In the following, `valetudo-armv7` is used.
+
+### Install: you have the original Roborock or Xiaomi firmware
+
+First, the robot needs a rooted firmware, which already contains the stock Valetudo. For the S5, this usually only takes a laptop with Wi-Fi, and you don't have to open the robot.
+Robots made after March 2020 might need a different method. The guide below explains this.
+
+1. Read the notes about the [Roborock S5](https://valetudo.cloud/pages/general/supported-robots/#roborock-s5) in the list of supported robots.
+2. Follow the **[OTA installation guide](https://valetudo.cloud/pages/installation/roborock/#ota)** of Valetudo. It uses:
+   - [Dustfab](https://fab.valetudo.cloud/) to get a rooted firmware image for your robot. Select the `OTA update` output format.
+   - [valetudo-helper-miioota](https://github.com/Hypfer/valetudo-helper-miioota) to install that image on the robot
+   - a [factory reset](https://github.com/dgiese/dustcloud/wiki/Xiaomi-Vacuum-Robots-Factory-Reset) before you start, as the installation will likely fail without it
+3. Connect the robot to your Wi-Fi as described in the [getting started guide](https://valetudo.cloud/pages/general/getting-started/#joining-wifi).
+4. Check the firmware version in **System Information**. If it isn't `002034`, you can still go on, but the robot can't [continue in the middle of a room](#custom-battery-levels).
+5. You now have the stock Valetudo. Continue with the next section to replace it with ValetudoS5.
+
+These guides and tools are not part of ValetudoS5. Rooting is at your own risk, and the robot no longer works with the Xiaomi or Roborock app afterwards.
 
 ### Install: you have the stock Valetudo
 
