@@ -4,6 +4,7 @@ const MiioValetudoRobot = require("../MiioValetudoRobot");
 const QuirksCapability = require("../../core/capabilities/QuirksCapability");
 const RoborockAutomationRunner = require("./RoborockAutomationRunner");
 const RoborockBatteryHealthMonitor = require("./RoborockBatteryHealthMonitor");
+const RoborockFirmwareBatteryLevels = require("./RoborockFirmwareBatteryLevels");
 const RoborockQuirkFactory = require("./RoborockQuirkFactory");
 const RoborockRechargeController = require("./RoborockRechargeController");
 const RoborockSegmentCleaningController = require("./RoborockSegmentCleaningController");
@@ -34,7 +35,10 @@ class RoborockS5ValetudoRobot extends RoborockValetudoRobot {
             this.registerCapability(new capability({robot: this}));
         });
 
-        this.rechargeController = new RoborockRechargeController({robot: this});
+        this.rechargeController = new RoborockRechargeController({
+            robot: this,
+            firmwareBatteryLevels: this.config.get("embedded") === true ? new RoborockFirmwareBatteryLevels() : undefined
+        });
         this.segmentCleaningController = new RoborockSegmentCleaningController({
             robot: this,
             rechargeController: this.rechargeController
@@ -86,6 +90,7 @@ class RoborockS5ValetudoRobot extends RoborockValetudoRobot {
 
     async shutdown() {
         this.automationRunner.shutdown();
+        this.rechargeController.shutdown();
 
         await super.shutdown();
     }
