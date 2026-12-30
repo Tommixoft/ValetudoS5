@@ -34,7 +34,9 @@ describe("GithubValetudoUpdateProvider", () => {
                     draft: false
                 }))
             }));
-            const releases = await new GithubValetudoUpdateProvider().fetchReleases();
+            const updateProvider = new GithubValetudoUpdateProvider();
+            updateProvider.getCurrentVersion = () => "2026.12.0-s5.dev";
+            const releases = await updateProvider.fetchReleases();
 
             assert.deepStrictEqual(releases.map(r => r.version), ["2027.02.0-s5.2", "2027.01.0-s5.1", "2026.12.0-s5.10"]);
             assert.match(get.mock.calls[0].arguments[0], /per_page=100$/);
