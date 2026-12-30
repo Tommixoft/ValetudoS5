@@ -3,6 +3,7 @@ import { TimerActionControlProps } from "./types";
 import {
     Capability,
     useMapSegmentationPropertiesQuery,
+    useSavedMapsQuery,
     useSegmentsQuery,
     ValetudoTimerActionType,
 } from "../../api";
@@ -36,6 +37,9 @@ export const validateParams: Record<
     [ValetudoTimerActionType.SEGMENT_CLEANUP]: (props) => {
         return props.segment_ids?.length > 0 && (props.iterations ?? 1 > 0);
     },
+    [ValetudoTimerActionType.RESTORE_SAVED_MAP]: (props) => {
+        return typeof props.saved_map_id === "string";
+    },
 };
 
 export const ActionFallbackControls: FunctionComponent<TimerActionControlProps> =
@@ -49,6 +53,80 @@ export const FullCleanupActionControls: FunctionComponent<TimerActionControlProp
         // No params for full_cleanup
         return null;
     };
+
+export const RestoreSavedMapActionControls: FunctionComponent<TimerActionControlProps> = ({
+    disabled,
+    params,
+    setParams
+}) => {
+    const {
+        data: savedMaps,
+        isPending: savedMapsPending,
+        isError: savedMapsError,
+    } = useSavedMapsQuery();
+
+    if (savedMapsPending) {
+        return <CircularProgress />;
+    }
+
+    if (savedMapsError) {
+        return (
+            <Typography color="error">
+                    Error loading {Capability.SavedMaps}
+            </Typography>
+        );
+    }
+
+    if (savedMaps.length === 0) {
+        return (
+            <Typography color="error">
+                {params.saved_map_id !== undefined && "The selected map was deleted. "}
+                    There are no saved maps. You can save one in the map options.
+            </Typography>
+        );
+    }
+
+    const selectedMap = savedMaps.find((savedMap) => {
+        return savedMap.id === params.saved_map_id;
+    });
+
+    return (
+        <>
+            <FormControl fullWidth>
+                <InputLabel id="saved-map-label">
+                        Map
+                </InputLabel>
+                <Select
+                    labelId="saved-map-label"
+                    id="saved-map-select"
+                    value={selectedMap?.id ?? ""}
+                    disabled={disabled}
+                    label="Map"
+                    onChange={(e) => {
+                        setParams({saved_map_id: e.target.value});
+                    }}
+                >
+                    {savedMaps.map((savedMap) => {
+                        return (
+                            <MenuItem key={savedMap.id} value={savedMap.id}>
+                                {savedMap.name}
+                            </MenuItem>
+                        );
+                    })}
+                </Select>
+            </FormControl>
+            {
+                params.saved_map_id !== undefined && selectedMap === undefined &&
+                <Typography color="error" sx={{mt: 1}}>
+                        The selected map was deleted. Please select a different one.
+                </Typography>
+            }
+            <Typography variant="body2" color="textSecondary" sx={{mt: 1}}>
+                    This only works while the robot is docked and has finished its cleanup. Otherwise, nothing is restored until the next scheduled time.
+            </Typography>
+        </>
+    );
+};
 
 export const SegmentCleanupActionControls: FunctionComponent<TimerActionControlProps> = ({
     disabled,

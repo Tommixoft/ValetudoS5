@@ -18,6 +18,7 @@ module.exports = {
     RoborockMapSnapshotCapability: require("./RoborockMapSnapshotCapability"),
     RoborockPersistentMapControlCapability: require("./RoborockPersistentMapControlCapability"),
     RoborockRechargeControlCapability: require("./RoborockRechargeControlCapability"),
+    RoborockSavedMapsCapability: require("./RoborockSavedMapsCapability"),
     RoborockSpeakerTestCapability: require("./RoborockSpeakerTestCapability"),
     RoborockSpeakerVolumeControlCapability: require("./RoborockSpeakerVolumeControlCapability"),
     RoborockTotalStatisticsCapability: require("./RoborockTotalStatisticsCapability"),

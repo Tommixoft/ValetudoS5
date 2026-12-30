@@ -63,6 +63,7 @@ type TimerCardProps = {
 export const timerActionLabels: Record<ValetudoTimerActionType, string> = {
     [ValetudoTimerActionType.FULL_CLEANUP]: "Full cleanup",
     [ValetudoTimerActionType.SEGMENT_CLEANUP]: "Segment cleanup",
+    [ValetudoTimerActionType.RESTORE_SAVED_MAP]: "Restore saved map",
 };
 
 const TimerCard: FunctionComponent<TimerCardProps> = ({

@@ -12,6 +12,7 @@ import {
     LayersClear as MapResetIcon,
     Dashboard as SegmentEditIcon,
     Tune as SegmentCleaningSettingsIcon,
+    Bookmarks as SavedMapsIcon,
     Crop as CleanupCoverageIcon,
     Download as ValetudoMapDownloadIcon,
 } from "@mui/icons-material";
@@ -147,7 +148,9 @@ const MapManagement = (): React.ReactElement => {
 
         combinedVirtualRestrictionsCapabilitySupported,
 
-        segmentCleaningSettingsCapabilitySupported
+        segmentCleaningSettingsCapabilitySupported,
+
+        savedMapsCapabilitySupported
     ] = useCapabilitiesSupported(
         Capability.PersistentMapControl,
         Capability.MapReset,
@@ -157,7 +160,9 @@ const MapManagement = (): React.ReactElement => {
 
         Capability.CombinedVirtualRestrictions,
 
-        Capability.MapSegmentCleaningSettings
+        Capability.MapSegmentCleaningSettings,
+
+        Capability.SavedMaps
     );
 
     const robotManagedListItems = React.useMemo(() => {
@@ -224,6 +229,18 @@ const MapManagement = (): React.ReactElement => {
             );
         }
 
+        if (savedMapsCapabilitySupported) {
+            items.push(
+                <LinkListMenuItem
+                    key="savedMaps"
+                    url="/options/map_management/saved_maps"
+                    primaryLabel="Saved Maps"
+                    secondaryLabel="Save the current map and restore it later"
+                    icon={<SavedMapsIcon/>}
+                />
+            );
+        }
+
         return items;
     }, [
         persistentMapControlCapabilitySupported,
@@ -232,7 +249,8 @@ const MapManagement = (): React.ReactElement => {
         combinedVirtualRestrictionsCapabilitySupported,
         mapSegmentEditCapabilitySupported,
         mapSegmentRenameCapabilitySupported,
-        segmentCleaningSettingsCapabilitySupported
+        segmentCleaningSettingsCapabilitySupported,
+        savedMapsCapabilitySupported
     ]);
 
     const utilityMapItems = React.useMemo(() => {

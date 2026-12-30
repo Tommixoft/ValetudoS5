@@ -3,6 +3,7 @@ const Tools = require("../utils/Tools");
 const ValetudoFanSpeedControlTimerPreAction = require("./pre_actions/ValetudoFanSpeedControlTimerPreAction");
 const ValetudoFullCleanupTimerAction = require("./actions/ValetudoFullCleanupTimerAction");
 const ValetudoNTPClientSyncedState = require("../entities/core/ntpClient/ValetudoNTPClientSyncedState");
+const ValetudoRestoreSavedMapTimerAction = require("./actions/ValetudoRestoreSavedMapTimerAction");
 const ValetudoSegmentCleanupTimerAction = require("./actions/ValetudoSegmentCleanupTimerAction");
 const ValetudoTimer = require("../entities/core/ValetudoTimer");
 const {sleep} = require("../utils/misc");
@@ -108,6 +109,12 @@ class Scheduler {
                     segmentIds: timerDefinition.action?.params?.segment_ids,
                     iterations: timerDefinition.action?.params?.iterations,
                     customOrder: timerDefinition.action?.params?.custom_order
+                });
+                break;
+            case ValetudoTimer.ACTION_TYPE.RESTORE_SAVED_MAP:
+                action = new ValetudoRestoreSavedMapTimerAction({
+                    robot: this.robot,
+                    savedMapId: timerDefinition.action?.params?.saved_map_id
                 });
                 break;
         }

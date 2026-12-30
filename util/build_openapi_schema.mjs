@@ -45,6 +45,7 @@ const options = {
             {name: "MapSegmentEditCapability", description: "Map segment edit capability"},
             {name: "MapSegmentRenameCapability", description: "Map segment rename capability"},
             {name: "MapSnapshotCapability", description: "Map snapshots capability"},
+            {name: "SavedMapsCapability", description: "Saved maps capability"},
             {name: "PersistentMapControlCapability", description: "Persistent map control capability"},
             {name: "SpeakerTestCapability", description: "Speaker test capability"},
             {name: "SpeakerVolumeControlCapability", description: "Speaker volume control capability"},

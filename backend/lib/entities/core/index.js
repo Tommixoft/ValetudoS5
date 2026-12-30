@@ -6,6 +6,7 @@ module.exports = {
     ValetudoMapSnapshot: require("./ValetudoMapSnapshot"),
     ValetudoRestrictedZone: require("./ValetudoRestrictedZone"),
     ValetudoRobotError: require("./ValetudoRobotError"),
+    ValetudoSavedMap: require("./ValetudoSavedMap"),
     ValetudoSelectionPreset: require("./ValetudoSelectionPreset"),
     ValetudoTimer: require("./ValetudoTimer"),
     ValetudoVirtualRestrictions: require("./ValetudoVirtualRestrictions"),
