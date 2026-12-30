@@ -3,6 +3,121 @@
     <p align="center"><h2>Free your vacuum from the cloud</h2></p>
 </div>
 
+## About this build
+
+This is an unofficial build of [Valetudo](https://github.com/Hypfer/Valetudo) for the **Roborock S5**.
+Please don't report problems with it to the Valetudo project.
+
+It adds:
+- [Custom battery levels](#custom-battery-levels) for returning to the dock and for continuing the cleanup
+- [Uploading a new version](#update-you-already-have-this-build) on the Updater page. In return, it never checks GitHub for updates,
+  as the official releases don't have these changes.
+
+The custom battery levels **only work on the Roborock S5** (not the S5 Max). On all other robots, the settings don't appear and nothing changes.
+Uploading a new version isn't tied to the S5, but the file has to be built for the processor of the robot.
+
+### Custom battery levels
+
+By itself, the S5 cleans until the battery is down to 20%, returns to the dock and continues at 80%. This can't be changed in the stock Valetudo.
+With this build, you choose both levels. For example, with 40% and 70%, the robot returns to the dock at 40%, recharges to 70%
+and then automatically continues with what is left of the cleanup.
+
+You can find the settings in **Options → Robot → Quirks**:
+
+<img src="assets/screenshots/recharge_levels.png" width="497" alt="The dock level and resume level settings">
+
+| Setting | Values | What it does |
+|---|---|---|
+| Recharge during cleanup: Dock level | off, 25% to 90% | The robot returns to the dock when the battery drops to this level. "off" is the default and leaves everything to the robot |
+| Recharge during cleanup: Resume level | 35% to 100% | The robot continues the cleanup at this level. It has to be at least 10% above the dock level |
+
+Good to know:
+- It works for full, room and zone cleanups, no matter if they were started by you, a timer or Home Assistant.
+- Full cleanups need a map with rooms, which requires firmware 2008 or newer. Without rooms, the robot cleans until 20% as usual.
+- If the robot itself forgets the interrupted cleanup, Valetudo starts the rooms or zones that weren't finished yet.
+  The room it was in when it left is then cleaned again from the start.
+- It doesn't continue during the do not disturb time, but waits for the end of it. This also works if the robot reboots at night.
+- If you stop, pause or send the robot to the dock yourself, it stays there and doesn't continue on its own.
+- A cleanup that you start with less battery than the dock level isn't interrupted until the battery is at 20%.
+- If recharging doesn't help to finish at least one more room or zone, or after five recharges, the robot continues until 20%.
+  If this happens often, increase the distance between the two levels.
+
+So far, this was only tested with a simulated robot. The Valetudo log shows what it does and why.
+
+### Which file do I need?
+
+| File | Size | Use it |
+|---|---|---|
+| `build/armv7/valetudo.upx` | about 14 MB | by default. It is compressed and fits on robots with little free space |
+| `build/armv7/valetudo` | about 34 MB | if the compressed one doesn't work for you |
+
+See [Building it yourself](#building-it-yourself) if you don't have these files.
+
+### Install: you have the stock Valetudo
+
+The stock Valetudo can't install this build by itself, so the first installation needs SSH access to the robot.
+Your settings, map and timers are kept.
+
+Run these commands on your computer, in the folder that contains `valetudo.upx`. Replace `ROBOT_IP` with the IP address of your robot.
+If SSH refuses to connect because of the host key type, add `-o HostKeyAlgorithms=+ssh-rsa` to the `ssh` and `scp` commands.
+
+1. Dock the robot and find out where Valetudo is installed:
+   ```sh
+   ssh root@ROBOT_IP "ls -l /proc/*/exe 2>/dev/null | grep valetudo"
+   ```
+   The path is shown after the `->`. On the S5, it usually is `/usr/local/bin/valetudo`. If yours is different, use it in all of the following commands.
+2. Save a backup of your current version:
+   ```sh
+   scp -O root@ROBOT_IP:/usr/local/bin/valetudo valetudo-backup
+   ```
+3. Copy the new version to the robot:
+   ```sh
+   scp -O valetudo.upx root@ROBOT_IP:/mnt/data/valetudo-new
+   ```
+4. Install it and reboot:
+   ```sh
+   ssh root@ROBOT_IP "cp /mnt/data/valetudo-new /usr/local/bin/valetudo.new && chmod +x /usr/local/bin/valetudo.new && mv /usr/local/bin/valetudo.new /usr/local/bin/valetudo && rm /mnt/data/valetudo-new && reboot"
+   ```
+5. Wait a few minutes, open the web interface and reload the page with Ctrl + F5.
+   It worked if the Updater page has an "Upload Binary" button.
+
+To go back to the stock Valetudo, repeat steps 3 and 4 with `valetudo-backup` instead of `valetudo.upx`.
+
+### Update: you already have this build
+
+You don't need SSH for this.
+
+1. Dock the robot.
+2. Open **Updater** in the menu and press **Upload Binary**.
+
+   <img src="assets/screenshots/updater_upload.png" width="640" alt="The Updater page with the Upload Binary button">
+3. Select the new `valetudo.upx` and wait for the upload to finish.
+4. Press **Apply Update** and confirm within 10 minutes. After that, the uploaded file is discarded.
+5. Wait until Valetudo has restarted. If the page doesn't come back by itself, reload it. If that doesn't help, reboot the robot.
+
+The updater only checks if the file is a program for the processor of the robot. If you install something that isn't a working Valetudo,
+you will need SSH to restore it, as described above.
+
+> [!WARNING]
+> Everyone who can open the web interface can upload and install a file. If you don't trust every device in your network,
+> set a password in **Options → Connectivity → Auth Settings**.
+
+### Building it yourself
+
+This requires [Node.js](https://nodejs.org/) 20 or newer and Git.
+
+```sh
+npm ci
+npm run build_openapi_schema
+npm run build --workspace=frontend
+npm run build_armv7 --workspace=backend
+```
+
+This creates `build/armv7/valetudo`. For the compressed `valetudo.upx`, run `npm run build` followed by `npm run upx`,
+which builds and compresses the files for all supported processors.
+
+## About Valetudo
+
 Valetudo is a cloud replacement for vacuum robots enabling local-only operation. It is not a custom firmware.<br/>
 Here's a diagram illustrating the core operation principle:
 
@@ -52,60 +167,3 @@ If you're looking for something less opinionated that also achieves "cloud-free 
 <img width="1024" src="https://github.com/user-attachments/assets/f9217069-ee10-42f4-8897-0c90703201b7" />
 
 <img width="1024" src="https://github.com/user-attachments/assets/d7281e75-32c7-4a1e-a10b-95aef3b06a78" />
-
-
-## Valetudo is a garden
-This project is the hobby of some random guy on the internet. There is no intent to commercialize it, grow it
-or expand the target audience of it. In fact, there is intent to explicitly not do that.
-
-Think of Valetudo as a privately-owned public garden. You can visit it any time for free and enjoy it.
-You can spend time there, and you can bring an infinite amount of friends with you to enjoy it.
-You can walk the pathways built there. You can sit on some patch of grass and maybe watch a Duck or something.
-You can leave a tip in the tip jar at the entrance if you really enjoy it and want to support it flourish.
-
-You can take inspiration from it and bring that home to your own garden, giving it a personal twist and adapting it as needed.
-You can even make friendly suggestions if you have a really good idea that ties into the vision that is already there.
-
-But, at the end of the day, you must understand that it is still privately-owned. You're on someone else's property
-over which you have no power at all. You will have to show the necessary respect. And - most importantly - you need to
-understand that letting you into this garden is a gift and should be treated as such.
-
-If you don't like this garden because you don't like how it's structured, or you feel like it's missing something, or maybe
-I choose the wrong flowers to plant over there that's fine. It's just not for you then. You can leave at any time.
-
-There is simply no ground to stand on to demand change to the garden. It doesn't matter if it would attract more people
-or if all the other gardens in town are doing something in a specific way. It doesn't matter if your idea of what gardens
-even are differs.<br/>
-This at the end of the day is simply private property with free public access as a gift to everyone.
-
-When it comes to software development, _everyone_ has access to infinite plots of undeveloped land that they can claim at any time.
-Therefore, a garden being built with a specific vision does not take away the ability for anyone else to build their own garden with a different vision.
-
-## Further questions?
-
-> [!IMPORTANT]  
-> Before asking/joining/interacting, remember that you're entering a workshop that - fueled by naive optimism - was made partially accessible to the public under strict conditions.
->
-> I hang out there in my free time, and, as any human, I'd like to spend my free time pleasantly and surrounded by people that understand and respect me.
-> Contrary to e.g. your workplace, where tolerating is all that is expected of you, understanding cannot be made optional in such a space, as the economics that allow it to exist would otherwise not work out.
->
-> In layman's terms, this means that you will be banned on _sigh_. (Not a typo)
-
-1. [dust_announce - Very low frequency updates about Valetudo and Rooting](https://t.me/dust_announce)
-
-2. [Valetudo Telegram group](https://t.me/+2MsKV8kILxJhNDAy)
-
-3. [So you've been banned?](https://valetudo.cloud/pages/general/so-youve-been-banned/)
-
-Any other mediums such as IRC, Matrix or Reddit are unofficial channels not connected to the project and might contain incorrect or outdated information.
-
-The [Valetudo Premium Support System VPSS](https://github.com/Hypfer/HotlineValetudo) is available via [\+495021 / 9039940](tel:+4950219039940).<br/>
-For privacy reasons, caller ID suppression via prefixing with `#31#` is advised, but you do you.
-
-## Contributing
-
-Make sure to familiarize yourself with the [./CONTRIBUTING.md](./CONTRIBUTING.md)
-
-## Stars
-
-[<img src="assets/misc/star-history.svg" alt="Stars">](https://en.wikipedia.org/wiki/Lists_of_stars)
