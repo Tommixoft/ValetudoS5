@@ -14,6 +14,7 @@ import {
     Typography
 } from "@mui/material";
 import {
+    AccessTime as TimeIcon,
     Bookmarks as SavedMapsIcon,
     Delete as DeleteIcon,
     Edit as RenameIcon,
@@ -21,6 +22,7 @@ import {
 } from "@mui/icons-material";
 import {useSnackbar} from "notistack";
 import React from "react";
+import {Link} from "react-router-dom";
 import {
     SavedMap,
     useDeleteSavedMapMutation,
@@ -242,6 +244,15 @@ const SavedMaps = (): React.ReactElement => {
                         </React.Fragment>
                     );
                 })}
+                {
+                    savedMaps.length > 0 &&
+                    <>
+                        <Divider/>
+                        <Button component={Link} to="/valetudo/timers" startIcon={<TimeIcon/>} sx={{mt: 2}}>
+                            Restore automatically with a timer
+                        </Button>
+                    </>
+                }
                 {
                     saveDialogOpen &&
                     <NameDialog
