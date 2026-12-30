@@ -101,7 +101,8 @@ You can find them in **Options → Map → Saved Maps**:
 
 #### Restore a map automatically
 
-Add a timer with the action **Restore saved map**, for example to start every day with the good map:
+Open **Timers** in the menu or with the button below the saved maps. Then add a timer with the action **Restore saved map**,
+for example to start every day with the good map:
 
 <img src="assets/screenshots/saved_maps_timer.png" width="418" alt="A timer that restores a saved map every night">
 

@@ -383,7 +383,7 @@ const ValetudoAppBar: React.FunctionComponent<{ paletteMode: PaletteMode, setPal
 
         return (
             <Box
-                sx={{width: 250}}
+                sx={{width: 280}}
                 role="presentation"
                 onClick={() => {
                     setDrawerOpen(false);
@@ -510,6 +510,18 @@ const ValetudoAppBar: React.FunctionComponent<{ paletteMode: PaletteMode, setPal
                             <DocsIcon/>
                         </ListItemIcon>
                         <ListItemText primary="Docs"/>
+                    </ListItemButton>
+                    <ListItemButton
+                        component="a"
+                        href="https://github.com/Tommixoft/ValetudoS5"
+                        target="_blank"
+                        rel="noopener"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <ListItemIcon>
+                            <GithubIcon/>
+                        </ListItemIcon>
+                        <ListItemText primary="Tommixoft/ValetudoS5"/>
                     </ListItemButton>
                     <ListItemButton
                         component="a"
