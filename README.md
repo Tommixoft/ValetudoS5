@@ -3,25 +3,25 @@
     <p align="center"><h2>Free your vacuum from the cloud</h2></p>
 </div>
 
-## About this build
+## About ValetudoS5
 
-This is an unofficial build of [Valetudo](https://github.com/Hypfer/Valetudo) for the **Roborock S5**.
+This is an unofficial fork of [Valetudo](https://github.com/Hypfer/Valetudo) for the **Roborock S5**.
 Please don't report problems with it to the Valetudo project.
 
 It adds:
 - [Custom battery levels](#custom-battery-levels) for returning to the dock and for continuing the cleanup, also from [Home Assistant](#home-assistant)
 - [Room settings](#room-settings): a different fan speed and number of cleanings for each room
 - [Battery health](#battery-health): see how much the robot gets done with its battery and if it is wearing out
-- [Uploading a new version](#update-you-already-have-this-build) on the Updater page. In return, it never checks GitHub for updates,
-  as the official releases don't have these changes.
+- [Updates](#update-you-already-have-valetudos5) from the [releases of this fork](https://github.com/Tommixoft/ValetudoS5/releases) or by uploading a file. The official releases are never installed,
+  as they don't have these changes.
 
-Except for uploading a new version, all of this **only works on the Roborock S5** (not the S5 Max). On all other robots, the settings don't appear and nothing changes.
-Uploading a new version isn't tied to the S5, but the file has to be built for the processor of the robot.
+All of this **only works on the Roborock S5** (not the S5 Max). On other robots, the settings don't appear, and the releases are only built for the processor of the S5.
+The version number shows what you are using: `2026.12.0-s5.3` is the third release of ValetudoS5 that is based on Valetudo 2026.12.0.
 
 ### Custom battery levels
 
 By itself, the S5 cleans until the battery is down to 20%, returns to the dock and continues at 80%. This can't be changed in the stock Valetudo.
-With this build, you choose both levels. For example, with 40% and 70%, the robot returns to the dock at 40%, recharges to 70%
+With ValetudoS5, you choose both levels. For example, with 40% and 70%, the robot returns to the dock at 40%, recharges to 70%
 and then automatically continues with what is left of the cleanup.
 
 You can find the settings in **Options → Robot → Quirks**:
@@ -92,24 +92,26 @@ The screenshots show example data.
 
 ### Which file do I need?
 
+Download one of these from the [latest release](https://github.com/Tommixoft/ValetudoS5/releases/latest):
+
 | File | Size | Use it |
 |---|---|---|
-| `build/armv7/valetudo.upx` | about 14 MB | by default. It is compressed and fits on robots with little free space |
-| `build/armv7/valetudo` | about 34 MB | if the compressed one doesn't work for you |
+| `valetudo-armv7` | about 34 MB | if the robot has at least 40 MB of free space |
+| `valetudo-armv7.upx` | about 14 MB | if it has less. It is the same, but compressed |
 
-See [Building it yourself](#building-it-yourself) if you don't have these files.
+Step 1 of the installation shows how much space is free. In the following, `valetudo-armv7` is used.
 
 ### Install: you have the stock Valetudo
 
-The stock Valetudo can't install this build by itself, so the first installation needs SSH access to the robot.
+The stock Valetudo can't install ValetudoS5 by itself, so the first installation needs SSH access to the robot.
 Your settings, map and timers are kept.
 
-Run these commands on your computer, in the folder that contains `valetudo.upx`. Replace `ROBOT_IP` with the IP address of your robot.
+Run these commands on your computer, in the folder that contains `valetudo-armv7`. Replace `ROBOT_IP` with the IP address of your robot.
 If SSH refuses to connect because of the host key type, add `-o HostKeyAlgorithms=+ssh-rsa` to the `ssh` and `scp` commands.
 
-1. Dock the robot and find out where Valetudo is installed:
+1. Dock the robot and find out where Valetudo is installed and how much space is free there:
    ```sh
-   ssh root@ROBOT_IP "ls -l /proc/*/exe 2>/dev/null | grep valetudo"
+   ssh root@ROBOT_IP "ls -l /proc/*/exe 2>/dev/null | grep valetudo; df -h /usr/local/bin"
    ```
    The path is shown after the `->`. On the S5, it usually is `/usr/local/bin/valetudo`. If yours is different, use it in all of the following commands.
 2. Save a backup of your current version:
@@ -118,49 +120,63 @@ If SSH refuses to connect because of the host key type, add `-o HostKeyAlgorithm
    ```
 3. Copy the new version to the robot:
    ```sh
-   scp -O valetudo.upx root@ROBOT_IP:/mnt/data/valetudo-new
+   scp -O valetudo-armv7 root@ROBOT_IP:/mnt/data/valetudo-new
    ```
 4. Install it and reboot:
    ```sh
-   ssh root@ROBOT_IP "cp /mnt/data/valetudo-new /usr/local/bin/valetudo.new && chmod +x /usr/local/bin/valetudo.new && mv /usr/local/bin/valetudo.new /usr/local/bin/valetudo && rm /mnt/data/valetudo-new && reboot"
+   ssh root@ROBOT_IP "cp /mnt/data/valetudo-new /usr/local/bin/valetudo.new && chmod +x /usr/local/bin/valetudo.new && mv /usr/local/bin/valetudo.new /usr/local/bin/valetudo && rm /mnt/data/valetudo-new && sync && /sbin/reboot"
    ```
 5. Wait a few minutes, open the web interface and reload the page with Ctrl + F5.
-   It worked if the Updater page has an "Upload Binary" button.
+   It worked if the Updater page says that you are running ValetudoS5.
 
-To go back to the stock Valetudo, repeat steps 3 and 4 with `valetudo-backup` instead of `valetudo.upx`.
+To go back to the stock Valetudo, repeat steps 3 and 4 with `valetudo-backup` instead of `valetudo-armv7`.
 
-### Update: you already have this build
+### Update: you already have ValetudoS5
 
-You don't need SSH for this.
+You don't need SSH for this. Dock the robot and open **Updater** in the menu.
 
-1. Dock the robot.
-2. Open **Updater** in the menu and press **Upload Binary**.
+**From GitHub:**
+1. Press **Check for Updates**. If there is a new version, it shows what changed.
+2. Press **Download Update** and wait for it to finish.
+3. Press **Apply Update** and confirm within 10 minutes.
 
-   <img src="assets/screenshots/updater_upload.png" width="640" alt="The Updater page with the Upload Binary button">
-3. Select the new `valetudo.upx` and wait for the upload to finish.
-4. Press **Apply Update** and confirm within 10 minutes. After that, the uploaded file is discarded.
-5. Wait until Valetudo has restarted. If the page doesn't come back by itself, reload it. If that doesn't help, reboot the robot.
+ValetudoS5 never searches for updates by itself, only when you press the button.
 
-The updater only checks if the file is a program for the processor of the robot. If you install something that isn't a working Valetudo,
+**With a file from your computer**, e.g. because the robot has no internet access:
+1. Press **Upload Binary** and select the file.
+2. Press **Apply Update** and confirm within 10 minutes.
+
+<img src="assets/screenshots/updater.png" width="640" alt="The Updater page with the buttons to upload a file and to check for updates">
+
+Afterwards, wait until Valetudo has restarted. If the page doesn't come back by itself, reload it. If that doesn't help, reboot the robot.
+
+If your version doesn't have the **Check for Updates** button yet, upload the file of the latest release once.
+
+When uploading, the updater only checks if the file is a program for the processor of the robot. If you install something that isn't a working Valetudo,
 you will need SSH to restore it, as described above.
 
 > [!WARNING]
 > Everyone who can open the web interface can upload and install a file. If you don't trust every device in your network,
 > set a password in **Options → Connectivity → Auth Settings**.
 
+### Releases
+
+GitHub builds and publishes a new release by itself whenever something other than the documentation changes on the `master` branch.
+It is only published if all checks and tests pass. See [release.yml](.github/workflows/release.yml).
+
 ### Building it yourself
 
-This requires [Node.js](https://nodejs.org/) 20 or newer and Git.
+This requires [Node.js](https://nodejs.org/) 22 and Git.
 
 ```sh
 npm ci
 npm run build_openapi_schema
 npm run build --workspace=frontend
 npm run build_armv7 --workspace=backend
+npm run upx
 ```
 
-This creates `build/armv7/valetudo`. For the compressed `valetudo.upx`, run `npm run build` followed by `npm run upx`,
-which builds and compresses the files for all supported processors.
+This creates `build/armv7/valetudo` and the compressed `build/armv7/valetudo.upx`. Their version ends with `-s5.dev`.
 
 ## About Valetudo
 
