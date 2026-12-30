@@ -3,6 +3,7 @@ const Logger = require("../../Logger");
 const RechargeControlCapability = require("../../core/capabilities/RechargeControlCapability");
 const RoborockAutomationUtils = require("./RoborockAutomationUtils");
 const RoborockCleanupProgress = require("./RoborockCleanupProgress");
+const RoborockFirmwareBatteryLevels = require("./RoborockFirmwareBatteryLevels");
 
 const stateAttrs = entities.state.attributes;
 const STATUS = stateAttrs.StatusStateAttribute.VALUE;
@@ -30,10 +31,11 @@ const FLAG = stateAttrs.StatusStateAttribute.FLAG;
 
 /**
  * The firmware returns to the dock at 20% battery and resumes at 80%. Neither can be configured.
- * This sends the robot to the dock at a higher level and continues the cleanup at a custom one.
+ * This makes the robot return to the dock at a higher level and continues the cleanup at a custom one.
  *
- * The firmware remembers an interrupted cleanup if it decided to recharge by itself, but it may forget it when it
- * was told to return to the dock. In that case, the rooms or zones that were not finished are started as a new cleanup.
+ * The firmware remembers an interrupted cleanup if it decided to recharge by itself, but it forgets it when it is told
+ * to return to the dock. Therefore, the level at which it decides to do so is changed if the firmware is a known build.
+ * With any other one, the robot is told to return and the rooms or zones that were not finished are started as a new cleanup.
  *
  * A pending recharge is stored in the configuration, because the robot reboots every night, which can happen while
  * waiting for the end of the do not disturb time.
@@ -42,9 +44,11 @@ class RoborockRechargeController {
     /**
      * @param {object} options
      * @param {import("./RoborockS5ValetudoRobot")} options.robot
+     * @param {RoborockFirmwareBatteryLevels} [options.firmwareBatteryLevels] undefined if Valetudo doesn't run on the robot
      */
     constructor(options) {
         this.robot = options.robot;
+        this.firmwareBatteryLevels = options.firmwareBatteryLevels ?? null;
 
         /** @type {Recharge|null} */
         this.recharge = null;
@@ -56,13 +60,21 @@ class RoborockRechargeController {
         this.lastContinuedCleanup = null;
         this.rechargeCount = 0;
 
+        // An interrupted cleanup that is not supposed to be continued automatically
+        this.isCleanupAbandoned = false;
+        // The user does not want to continue it at all, but the firmware still remembers it
+        this.isCleanupCancelled = false;
+        this.interruptedChecks = 0;
+
         // Only ever true after the battery was above the dock level during the current cleanup.
         // This way, a cleanup that the user starts or continues with less battery than that is left alone
         this.dockingArmed = false;
+        this.isReturnExpected = false;
 
         // The status is not reliable until the firmware has fully started
         this.remainingStartupChecks = 0;
         this.hasWarnedAboutClock = false;
+        this.hasWarnedAboutFirmware = false;
         this.isWaitingForDoNotDisturb = false;
     }
 
@@ -104,6 +116,9 @@ class RoborockRechargeController {
 
         if (settings.dockLevel === undefined) {
             this.cancelRecharge("Custom recharge levels were turned off");
+            this.setCleanupAbandoned(false);
+            this.isCleanupCancelled = false;
+            this.restoreFirmwareLevels();
         }
     }
 
@@ -111,7 +126,8 @@ class RoborockRechargeController {
      * @public
      */
     start() {
-        const pendingRecharge = this.getStoredData().pendingRecharge;
+        const {pendingRecharge, isCleanupAbandoned = false} = this.getStoredData();
+        this.isCleanupAbandoned = isCleanupAbandoned;
 
         if (pendingRecharge !== undefined) {
             Logger.info("Restored a recharge that was pending before the restart");
@@ -121,6 +137,17 @@ class RoborockRechargeController {
             this.lastCleanupCommand = pendingRecharge.lastCleanupCommand;
             this.lastContinuedCleanup = pendingRecharge.lastContinuedCleanup;
             this.remainingStartupChecks = STARTUP_CHECKS;
+        }
+    }
+
+    /**
+     * Without Valetudo, nothing would continue a cleanup
+     *
+     * @public
+     */
+    shutdown() {
+        if (this.getSettings().dockLevel !== undefined) {
+            this.restoreFirmwareLevels();
         }
     }
 
@@ -212,6 +239,8 @@ class RoborockRechargeController {
      */
     cancel() {
         this.cancelRecharge("It was cancelled by the user");
+        this.setCleanupAbandoned(true);
+        this.isCleanupCancelled = this.isCleanupAbandoned;
     }
 
     /**
@@ -226,14 +255,20 @@ class RoborockRechargeController {
             return;
         }
 
-        this.dockingArmed = false;
+        const isCleanupCommand = CLEANUP_COMMANDS.includes(command.method);
 
-        if (CLEANUP_COMMANDS.includes(command.method)) {
+        this.dockingArmed = false;
+        this.isReturnExpected = false;
+
+        if (isCleanupCommand) {
             this.lastCleanupCommand = command;
             this.resetCleanup();
         }
 
         this.cancelRecharge(`Received command ${command.method}`);
+        this.setCleanupAbandoned(!isCleanupCommand);
+        this.isCleanupCancelled = false;
+        this.interruptedChecks = 0;
     }
 
     /**
@@ -243,7 +278,9 @@ class RoborockRechargeController {
      */
     handleLowBatteryReturn() {
         if (this.getSettings().dockLevel !== undefined && this.recharge === null) {
-            Logger.info("The robot returns to the dock because of a low battery");
+            const battery = this.robot.state.getFirstMatchingAttributeByConstructor(stateAttrs.BatteryStateAttribute);
+
+            Logger.info(`Battery at ${battery?.level}%. The robot returns to the dock to recharge to ${this.getSettings().resumeLevel}%`);
 
             this.beginRecharge(this.determineRemainingCleanup());
         }
@@ -262,8 +299,12 @@ class RoborockRechargeController {
             return;
         }
 
+        const isReturnHandledByFirmware = this.updateFirmwareLevels(status, batteryLevel, settings.dockLevel);
+
+        await this.handleInterruptedCleanup(status);
+
         if (this.recharge === null) {
-            await this.dockIfRequired(status, batteryLevel, settings);
+            await this.dockIfRequired(status, batteryLevel, settings, isReturnHandledByFirmware);
         } else {
             await this.continueRecharge(this.recharge, status, batteryLevel, settings);
         }
@@ -272,13 +313,97 @@ class RoborockRechargeController {
     }
 
     /**
+     * Usually, the robot reports that it returns because of a low battery, but Valetudo might not have been running or not
+     * have been in charge of recharging back then. If it does not let the firmware continue, it has to take over the cleanup
+     *
+     * @private
+     * @param {import("../../entities/state/attributes/StatusStateAttribute")} status
+     */
+    async handleInterruptedCleanup(status) {
+        this.interruptedChecks = isDockedDuringCleanup(status) ? this.interruptedChecks + 1 : 0;
+
+        // When sent home with the button on the robot, the firmware only ends the cleanup once it is actually charging
+        if (this.recharge !== null || this.interruptedChecks < MIN_INTERRUPTED_CHECKS) {
+            return;
+        }
+
+        if (this.isCleanupCancelled) {
+            await this.robot.automationRunner.sendCommand(this, {method: "app_stop", args: []});
+            this.isCleanupCancelled = false;
+        } else if (this.firmwareBatteryLevels !== null && !this.isCleanupAbandoned) {
+            Logger.info(`Taking over a cleanup that was interrupted by a low battery. It will continue at ${this.getSettings().resumeLevel}%`);
+
+            this.beginRecharge(this.determineRemainingCleanup());
+        }
+    }
+
+    /**
+     * The firmware only returns if the battery drops to the level while it is set. Therefore, a custom one may only be set
+     * while the battery is above it. Otherwise, the robot would neither return at the custom nor at the original level.
+     *
+     * @private
+     * @param {import("../../entities/state/attributes/StatusStateAttribute")} status
+     * @param {number} batteryLevel
+     * @param {number} dockLevel
+     * @returns {boolean} false if the robot has to be told to return to the dock
+     */
+    updateFirmwareLevels(status, batteryLevel, dockLevel) {
+        if (this.firmwareBatteryLevels === null) {
+            return false;
+        }
+
+        const isCustomLevelRequired = (
+            status.value === STATUS.CLEANING &&
+            status.flag !== FLAG.SPOT &&
+            this.rechargeCount < MAX_RECHARGES_PER_CLEANUP &&
+            (batteryLevel > dockLevel || this.dockingArmed)
+        );
+
+        try {
+            const isSupported = this.firmwareBatteryLevels.setLevels({
+                dock: isCustomLevelRequired ? dockLevel : RoborockFirmwareBatteryLevels.ORIGINAL_LEVELS.dock,
+                // The firmware would not wait for the custom level and end the cleanup instead of continuing it a third time
+                resume: RoborockFirmwareBatteryLevels.NEVER
+            });
+
+            if (!isSupported) {
+                this.firmwareBatteryLevels = null;
+                Logger.info("The battery levels of this firmware version can't be changed. After recharging, the room or zone that the robot was in is cleaned from the start.");
+            }
+            this.hasWarnedAboutFirmware = false;
+
+            return isSupported;
+        } catch (e) {
+            if (!this.hasWarnedAboutFirmware) {
+                this.hasWarnedAboutFirmware = true;
+                Logger.warn("Unable to change the battery levels of the firmware", e);
+            }
+
+            // Telling the robot to return would lose the progress, which is worse than returning later
+            return true;
+        }
+    }
+
+    /**
+     * @private
+     */
+    restoreFirmwareLevels() {
+        try {
+            this.firmwareBatteryLevels?.setLevels(RoborockFirmwareBatteryLevels.ORIGINAL_LEVELS);
+        } catch (e) {
+            Logger.warn("Unable to restore the battery levels of the firmware", e);
+        }
+    }
+
+    /**
      * @private
      * @param {import("../../entities/state/attributes/StatusStateAttribute")} status
      * @param {number} batteryLevel
      * @param {RechargeSettings} settings
+     * @param {boolean} isReturnHandledByFirmware
      */
-    async dockIfRequired(status, batteryLevel, settings) {
-        if (status.value === STATUS.DOCKED || status.value === STATUS.IDLE) {
+    async dockIfRequired(status, batteryLevel, settings, isReturnHandledByFirmware) {
+        if ((status.value === STATUS.DOCKED && !isDockedDuringCleanup(status)) || status.value === STATUS.IDLE) {
             this.resetCleanup();
         }
         if (status.value !== STATUS.CLEANING) {
@@ -286,6 +411,8 @@ class RoborockRechargeController {
         }
 
         this.lastCleanupFlag = status.flag;
+        this.setCleanupAbandoned(false);
+        this.isCleanupCancelled = false;
 
         if (status.flag === FLAG.SPOT) {
             return;
@@ -296,6 +423,24 @@ class RoborockRechargeController {
             return;
         }
         if (!this.dockingArmed) {
+            if (this.isReturnExpected) {
+                this.isReturnExpected = false;
+                Logger.warn("The robot did not return to the dock at the custom level. It will now continue until the battery is low.");
+            }
+
+            return;
+        }
+        if (this.rechargeCount >= MAX_RECHARGES_PER_CLEANUP) {
+            this.dockingArmed = false;
+            Logger.warn(`The robot already recharged ${this.rechargeCount} times during this cleanup. It will now continue until the battery is low.`);
+
+            return;
+        }
+        if (isReturnHandledByFirmware) {
+            // It might be about to return right now
+            this.dockingArmed = false;
+            this.isReturnExpected = true;
+
             return;
         }
 
@@ -304,12 +449,6 @@ class RoborockRechargeController {
         if (remainingCleanup === null) {
             this.dockingArmed = false;
             Logger.warn("Not returning to the dock at the custom level, because there are no unfinished rooms or zones known to continue with. The robot will now continue until the battery is low.");
-
-            return;
-        }
-        if (this.rechargeCount >= MAX_RECHARGES_PER_CLEANUP) {
-            this.dockingArmed = false;
-            Logger.warn(`The robot already recharged ${this.rechargeCount} times during this cleanup. It will now continue until the battery is low.`);
 
             return;
         }
@@ -429,9 +568,10 @@ class RoborockRechargeController {
      * @returns {Promise<boolean>} false if there is nothing to continue with
      */
     async sendResumeCommand(recharge, status, batteryLevel) {
+        // Starting a new cleanup loses the progress, so it is only the last resort if the robot does not continue
         const isRememberedByFirmware = (
             status.flag === FLAG.RESUMABLE &&
-            (recharge.resumeAttempts === 0 || recharge.remainingCleanup === null)
+            (recharge.resumeAttempts < MAX_RESUME_ATTEMPTS - 1 || recharge.remainingCleanup === null)
         );
         const command = isRememberedByFirmware ? getFirmwareResumeCommand(status) : recharge.remainingCleanup;
 
@@ -487,6 +627,7 @@ class RoborockRechargeController {
      * @param {RoborockCommand|null} remainingCleanup
      */
     beginRecharge(remainingCleanup) {
+        this.isReturnExpected = false;
         this.isWaitingForDoNotDisturb = false;
         this.recharge = {
             startedAt: Date.now(),
@@ -549,10 +690,27 @@ class RoborockRechargeController {
      */
     cancelRecharge(reason) {
         if (this.recharge !== null) {
-            Logger.info(`The cleanup will not be continued automatically after recharging. ${reason}`);
+            Logger.info(`Valetudo will not continue the cleanup after recharging. ${reason}`);
 
             this.endRecharge();
             this.dockingArmed = false;
+            this.setCleanupAbandoned(true);
+        }
+    }
+
+    /**
+     * This is stored, because the firmware still remembers the cleanup after a restart of Valetudo.
+     * Without a custom level, there is nothing to abandon, as only the firmware decides if it continues
+     *
+     * @private
+     * @param {boolean} isAbandoned
+     */
+    setCleanupAbandoned(isAbandoned) {
+        const newValue = isAbandoned && this.getSettings().dockLevel !== undefined;
+
+        if (this.isCleanupAbandoned !== newValue) {
+            this.isCleanupAbandoned = newValue;
+            this.storeData({...this.getStoredData(), isCleanupAbandoned: newValue || undefined});
         }
     }
 
@@ -561,10 +719,19 @@ class RoborockRechargeController {
      */
     resetCleanup() {
         this.dockingArmed = false;
+        this.isReturnExpected = false;
         this.rechargeCount = 0;
         this.lastCleanupFlag = null;
         this.lastContinuedCleanup = null;
     }
+}
+
+/**
+ * @param {import("../../entities/state/attributes/StatusStateAttribute")} status
+ * @returns {boolean}
+ */
+function isDockedDuringCleanup(status) {
+    return status.value === STATUS.DOCKED && status.flag === FLAG.RESUMABLE;
 }
 
 /**
@@ -611,6 +778,7 @@ const USER_COMMANDS = [
 
 const COMMAND_GRACE_PERIOD_MS = 60 * 1000;
 const STARTUP_CHECKS = 10;
+const MIN_INTERRUPTED_CHECKS = 4;
 const MAX_RECHARGE_DURATION_MS = 16 * 60 * 60 * 1000;
 const MAX_RESUME_ATTEMPTS = 3;
 const MAX_RECHARGES_PER_CLEANUP = 5;

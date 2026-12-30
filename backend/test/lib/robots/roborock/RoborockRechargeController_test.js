@@ -226,7 +226,7 @@ describe("RoborockRechargeController", () => {
             assert.deepStrictEqual(robot.takeSentCommands(), [{method: "resume_segment_clean", args: []}]);
         });
 
-        it("falls back to the unfinished segments and gives up after three attempts", async () => {
+        it("only falls back to the unfinished segments for the last of three attempts", async () => {
             await rechargeDuringFullCleanup();
             for (let i = 0; i < 12; i++) {
                 await robot.report(STATUS.DOCKED, 80, {flag: FLAG.RESUMABLE});
@@ -234,7 +234,7 @@ describe("RoborockRechargeController", () => {
 
             assert.deepStrictEqual(robot.takeSentCommands(), [
                 {method: "app_start", args: []},
-                UNFINISHED_SEGMENTS_COMMAND,
+                {method: "app_start", args: []},
                 UNFINISHED_SEGMENTS_COMMAND
             ]);
         });
@@ -271,6 +271,291 @@ describe("RoborockRechargeController", () => {
 
             assert.deepStrictEqual(robot.takeSentCommands(), []);
         });
+    });
+
+    describe("with adjustable firmware levels", () => {
+        const RESUMABLE = {flag: FLAG.RESUMABLE, metaData: {segment_cleaning: true}};
+        const ORIGINAL_DOCK_LEVEL = 19;
+        let firmware;
+
+        beforeEach(() => {
+            firmware = {
+                isSupported: true,
+                levels: undefined,
+                setLevels: levels => {
+                    if (firmware.isSupported) {
+                        firmware.levels = levels;
+                    }
+
+                    return firmware.isSupported;
+                }
+            };
+            robot = new FakeRoborockS5(fakeRobot => {
+                controller = new RoborockRechargeController({robot: fakeRobot, firmwareBatteryLevels: firmware});
+
+                return [controller];
+            });
+            controller.updateSettings({dockLevel: 40, resumeLevel: 70});
+        });
+
+        it("lets the firmware return and continues exactly there", async () => {
+            await robot.report(STATUS.CLEANING, 41, {flag: FLAG.SEGMENT});
+            assert.strictEqual(firmware.levels.dock, 40);
+
+            controller.handleLowBatteryReturn();
+            await robot.report(STATUS.RETURNING, 40, RESUMABLE);
+            await robot.report(STATUS.DOCKED, 69, RESUMABLE);
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+            assert.strictEqual(controller.getState().status, "recharging");
+
+            await robot.report(STATUS.DOCKED, 70, RESUMABLE);
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "resume_segment_clean", args: []}]);
+
+            await robot.report(STATUS.CLEANING, 70, {flag: FLAG.SEGMENT});
+            assert.strictEqual(controller.getState().status, "none");
+            assert.strictEqual(firmware.levels.dock, 40);
+        });
+
+        async function chargeDuringCleanup(level) {
+            for (let i = 0; i < 4; i++) {
+                await robot.report(STATUS.DOCKED, level, RESUMABLE);
+            }
+        }
+
+        it("takes over a cleanup that was interrupted while Valetudo was not running", async () => {
+            await chargeDuringCleanup(40);
+            assert.strictEqual(controller.getState().status, "recharging");
+
+            await robot.report(STATUS.DOCKED, 70, RESUMABLE);
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "resume_segment_clean", args: []}]);
+        });
+
+        it("takes over a cleanup that was interrupted before the custom levels were turned on", async () => {
+            controller.updateSettings({dockLevel: undefined});
+            await robot.report(STATUS.CLEANING, 20, {flag: FLAG.SEGMENT});
+            controller.handleLowBatteryReturn();
+            await robot.report(STATUS.DOCKED, 30, RESUMABLE);
+            controller.updateSettings({dockLevel: 40});
+            await chargeDuringCleanup(50);
+            await robot.report(STATUS.DOCKED, 70, RESUMABLE);
+
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "resume_segment_clean", args: []}]);
+        });
+
+        it("takes over a cleanup after the custom levels were turned off and on again", async () => {
+            await robot.report(STATUS.CLEANING, 41, {flag: FLAG.SEGMENT});
+            controller.handleLowBatteryReturn();
+            await robot.report(STATUS.DOCKED, 40, RESUMABLE);
+            controller.updateSettings({dockLevel: undefined});
+            controller.updateSettings({dockLevel: 40});
+            await chargeDuringCleanup(50);
+            await robot.report(STATUS.DOCKED, 70, RESUMABLE);
+
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "resume_segment_clean", args: []}]);
+        });
+
+        it("stays docked after returning with the button on the robot", async () => {
+            await robot.report(STATUS.CLEANING, 90, {flag: FLAG.SEGMENT});
+            await robot.report(STATUS.PAUSED, 90, RESUMABLE);
+            // The firmware only ends the cleanup once the robot has reached the dock
+            for (let i = 0; i < 10; i++) {
+                await robot.report(STATUS.RETURNING, 90, RESUMABLE);
+            }
+            await robot.report(STATUS.DOCKED, 90, RESUMABLE);
+            await robot.report(STATUS.DOCKED, 90, RESUMABLE);
+            await robot.report(STATUS.DOCKED, 90);
+            await robot.report(STATUS.DOCKED, 100);
+
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+            assert.strictEqual(controller.getState().status, "none");
+        });
+
+        it("stays docked after a command by the user even if the firmware remembers the cleanup", async () => {
+            await robot.report(STATUS.CLEANING, 90);
+            await robot.sendCommand("app_charge", []);
+            robot.takeSentCommands();
+            await chargeDuringCleanup(90);
+            await chargeDuringCleanup(90);
+
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+        });
+
+        it("does not take over a cleanup right after the user started another one", async () => {
+            controller.cancel();
+            await chargeDuringCleanup(90);
+            await robot.sendCommand("app_segment_clean", [{segments: [4], repeat: 1, clean_order_mode: 0}]);
+            robot.takeSentCommands();
+            await robot.report(STATUS.DOCKED, 90, RESUMABLE);
+
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+        });
+
+        it("does not take over an abandoned cleanup after a restart", async () => {
+            await robot.report(STATUS.CLEANING, 90);
+            await robot.sendCommand("app_pause", []);
+            robot.takeSentCommands();
+            robot.restart();
+            await chargeDuringCleanup(90);
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+
+            await robot.report(STATUS.CLEANING, 90);
+            assert.deepStrictEqual(
+                robot.config.get("robot").implementationSpecificConfig.recharge,
+                {dockLevel: 40, resumeLevel: 70}
+            );
+        });
+
+        it("does not take over cleanups if the firmware is a different version, as it continues on its own", async () => {
+            firmware.isSupported = false;
+            await chargeDuringCleanup(90);
+
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+        });
+
+        it("does not end a later cleanup after an earlier one was cancelled and the levels were turned off", async () => {
+            await robot.report(STATUS.CLEANING, 90);
+            controller.cancel();
+            controller.updateSettings({dockLevel: undefined});
+            controller.updateSettings({dockLevel: 40});
+            await chargeDuringCleanup(50);
+
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+            assert.strictEqual(controller.getState().status, "recharging");
+        });
+
+        it("tries again if a cancelled cleanup could not be ended", async () => {
+            controller.cancel();
+            robot.responses["app_stop"] = new Error("timeout");
+            await chargeDuringCleanup(50);
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+
+            delete robot.responses["app_stop"];
+            await robot.report(STATUS.DOCKED, 50, RESUMABLE);
+            await robot.report(STATUS.DOCKED, 50, RESUMABLE);
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "app_stop", args: []}]);
+        });
+
+        it("gives up after three attempts", async () => {
+            for (let i = 0; i < 20; i++) {
+                await robot.report(STATUS.DOCKED, 90, RESUMABLE);
+            }
+
+            assert.strictEqual(robot.takeSentCommands().length, 3);
+        });
+
+        it("never lets the firmware continue on its own", async () => {
+            for (const [status, level] of [[STATUS.DOCKED, 100], [STATUS.CLEANING, 90], [STATUS.CLEANING, 30], [STATUS.DOCKED, 50]]) {
+                await robot.report(status, level);
+
+                assert.ok(firmware.levels.resume > 100);
+            }
+        });
+
+        for (const [value, level, options] of [
+            [STATUS.DOCKED, 100, {}],
+            [STATUS.PAUSED, 90, RESUMABLE],
+            [STATUS.RETURNING, 90, {}],
+            [STATUS.MOVING, 90, {}],
+            [STATUS.CLEANING, 90, {flag: FLAG.SPOT}],
+            // The firmware would not notice that the battery is already below the custom level
+            [STATUS.CLEANING, 40, {}]
+        ]) {
+            it(`uses the original dock level while ${value} ${options.flag ?? ""} at ${level}%`, async () => {
+                await robot.report(value, level, options);
+
+                assert.strictEqual(firmware.levels.dock, ORIGINAL_DOCK_LEVEL);
+            });
+        }
+
+        it("warns once if the robot did not return", async () => {
+            const warn = mock.method(Logger, "warn", () => {});
+            for (const level of [41, 40, 40, 39, 38]) {
+                await robot.report(STATUS.CLEANING, level);
+            }
+            const messages = warn.mock.calls.map(call => call.arguments[0]);
+            warn.mock.restore();
+
+            assert.strictEqual(messages.length, 1);
+            assert.match(messages[0], /did not return to the dock at the custom level/);
+        });
+
+        it("goes back to the original dock level if the robot did not return", async () => {
+            await robot.report(STATUS.CLEANING, 41);
+            // The firmware might react to the level at the same time as its state is polled
+            await robot.report(STATUS.CLEANING, 40);
+            assert.strictEqual(firmware.levels.dock, 40);
+
+            await robot.report(STATUS.CLEANING, 40);
+            assert.strictEqual(firmware.levels.dock, ORIGINAL_DOCK_LEVEL);
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+        });
+
+        it("goes back to the original dock level if the user continues below the custom one", async () => {
+            await robot.report(STATUS.CLEANING, 41);
+            controller.handleLowBatteryReturn();
+            await robot.report(STATUS.RETURNING, 40, RESUMABLE);
+            await robot.sendCommand("app_start", []);
+            await robot.report(STATUS.CLEANING, 39);
+
+            assert.strictEqual(firmware.levels.dock, ORIGINAL_DOCK_LEVEL);
+        });
+
+        it("goes back to the original dock level after five recharges", async () => {
+            for (let i = 0; i < 5; i++) {
+                await robot.report(STATUS.CLEANING, 70);
+                assert.strictEqual(firmware.levels.dock, 40);
+                controller.handleLowBatteryReturn();
+                await robot.report(STATUS.RETURNING, 40, RESUMABLE);
+                await robot.report(STATUS.DOCKED, 70, RESUMABLE);
+            }
+            await robot.report(STATUS.CLEANING, 70);
+
+            assert.strictEqual(firmware.levels.dock, ORIGINAL_DOCK_LEVEL);
+        });
+
+        it("ends the cleanup once docked after being cancelled on the way there", async () => {
+            await robot.report(STATUS.CLEANING, 41);
+            controller.handleLowBatteryReturn();
+            await robot.report(STATUS.RETURNING, 40, RESUMABLE);
+            controller.cancel();
+            await robot.report(STATUS.RETURNING, 40, RESUMABLE);
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+
+            await chargeDuringCleanup(40);
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "app_stop", args: []}]);
+
+            await robot.report(STATUS.DOCKED, 70);
+            await robot.report(STATUS.DOCKED, 100);
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+        });
+
+        it("tells the robot to return if the firmware is a different version", async () => {
+            firmware.isSupported = false;
+            await rechargeDuringFullCleanup();
+        });
+
+        it("rather returns later than losing the progress if the levels could not be changed", async () => {
+            firmware.setLevels = () => {
+                throw new Error("RoboController is not running");
+            };
+            await robot.report(STATUS.CLEANING, 41);
+            await robot.report(STATUS.CLEANING, 40);
+            await robot.report(STATUS.CLEANING, 39);
+
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+        });
+
+        for (const [description, action] of [
+            ["when turned off", () => controller.updateSettings({dockLevel: undefined})],
+            ["when Valetudo is shut down", () => controller.shutdown()]
+        ]) {
+            it(`restores the original levels ${description}`, async () => {
+                await robot.report(STATUS.CLEANING, 90);
+                action();
+
+                assert.deepStrictEqual(firmware.levels, {dock: ORIGINAL_DOCK_LEVEL, resume: 80});
+            });
+        }
     });
 
     describe("user intervention", () => {
@@ -486,10 +771,13 @@ describe("RoborockRechargeController", () => {
             assert.strictEqual(controller.getState().status, "recharging");
 
             controller.cancel();
-            await robot.report(STATUS.DOCKED, 70, {flag: FLAG.RESUMABLE});
+            for (let i = 0; i < 4; i++) {
+                await robot.report(STATUS.DOCKED, 70, {flag: FLAG.RESUMABLE});
+            }
 
             assert.strictEqual(controller.getState().status, "none");
-            assert.deepStrictEqual(robot.takeSentCommands(), []);
+            // Without this, the robot would offer to continue the cancelled cleanup instead of starting a new one
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "app_stop", args: []}]);
         });
 
         it("is cancelled by turning the custom levels off", async () => {

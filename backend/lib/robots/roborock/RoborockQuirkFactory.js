@@ -234,8 +234,8 @@ class RoborockQuirkFactory {
                     id: id,
                     title: "Recharge during cleanup: Dock level",
                     description: "Return to the dock and recharge when the battery drops to this level during a cleanup. " +
-                        "Full cleanups require a map with rooms for this. " +
-                        "If recharging did not help to finish at least one more room or zone, the robot continues until the firmware returns at 20%. " +
+                        "With firmware 2034, the robot later continues exactly where it stopped. " +
+                        "With other versions, it cleans the room or zone it was in from the start, and full cleanups require a map with rooms. " +
                         "When set to \"off\", the firmware decides, which means returning at 20% and continuing at 80%.",
                     options: ["off", ...RoborockRechargeController.DOCK_LEVELS.map(formatLevel)],
                     getter: async () => {
@@ -256,7 +256,7 @@ class RoborockQuirkFactory {
                     description: "Continue the cleanup when the battery has recharged to this level. " +
                         "It has to be at least 10% above the dock level and has no effect if that is set to \"off\". " +
                         "The robot will not continue during the do not disturb time. " +
-                        "If the firmware itself returned at 20%, it may already continue at 80%.",
+                        "With other firmware versions than 2034, it may already continue at 80% if the firmware itself returned at 20%.",
                     options: RoborockRechargeController.RESUME_LEVELS.map(formatLevel),
                     getter: async () => {
                         return formatLevel(this.rechargeController.getSettings().resumeLevel);
