@@ -68,6 +68,16 @@ jobs:
           npm run upx
           npm run build_release_manifest
 
+      - name: Enable running ARM binaries
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm
+
+      # A robot with a version that doesn't start or can't update itself can only be repaired via SSH
+      - name: Test the binary and its updater
+        timeout-minutes: 20
+        run: npm run test_updater
+
       - name: Write changelog
         run: |
           previous_release="$(git tag --list '*-s5.*' --sort=-version:refname | head -n 1)"

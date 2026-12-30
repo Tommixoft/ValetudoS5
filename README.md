@@ -187,6 +187,9 @@ you will need SSH to restore it, as described above.
 GitHub builds and publishes a new release by itself whenever something other than the documentation changes on the `master` branch.
 It is only published if all checks and tests pass. See [release.yml](.github/workflows/release.yml).
 
+One of them starts the finished file on a simulated S5 and lets it update itself, from GitHub as well as with a file, including a power loss afterwards.
+This way, a version that doesn't start or can't be updated is never published.
+
 ### Building it yourself
 
 This requires [Node.js](https://nodejs.org/) 22 and Git.
@@ -200,6 +203,13 @@ npm run upx
 ```
 
 This creates `build/armv7/valetudo` and the compressed `build/armv7/valetudo.upx`. Their version ends with `-s5.dev`.
+
+To test if they start and can update themselves, which requires [Docker](https://www.docker.com/) and takes about three minutes:
+
+```sh
+npm run build_release_manifest
+npm run test_updater
+```
 
 ## About Valetudo
 
