@@ -3,13 +3,12 @@ export const UpdaterHelp = `
 
 The Valetudo updater is a convenience feature aiming to make life with Valetudo a bit easier.
 
-As it is built with privacy in mind, you will have to manually click a button to make it search for newer versions of Valetudo.
-No daily update check means no daily pings to some external server.
+This build never searches for or downloads new versions, because the official releases do not contain its changes.
+Instead, you can upload a Valetudo binary for the architecture of your robot. Afterwards, use "Apply Update" to install it.
+The robot has to be docked. If it isn't applied within 10 minutes, the uploaded binary will be discarded.
 
-By default, it's polling the GitHub API, meaning that I am not able to collect any data about you.
-
-**Note: The updater will always try to update you to the next chronological release. If you're multiple releases behind,
-you will have to update multiple times in a row.**
+**Note: The updater can only check if the uploaded file is a program for the architecture of your robot. If it isn't a working
+Valetudo binary, you will need SSH access to restore it.**
 
 As the updater is just a convenience feature, there might be situations in which it doesn't work. In those situations,
 you will have to do a manual update, which usually involves SSH access to the robot.

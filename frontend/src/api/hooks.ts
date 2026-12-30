@@ -78,6 +78,7 @@ import {
     sendTimerCreation,
     sendTimerUpdate,
     sendUpdaterCommand,
+    uploadUpdaterBinary,
     sendValetudoEventInteraction,
     sendValetudoLogLevel,
     sendVoicePackManagementCommand,
@@ -1413,6 +1414,22 @@ export const useUpdaterCommandMutation = () => {
         mutationFn: sendUpdaterCommand,
         onError: useOnCommandError("Updater"),
         onSuccess: () => {
+            refetchUpdaterState().catch(() => {/*intentional*/});
+        }
+    });
+};
+
+export const useUpdaterUploadMutation = (onProgress: (percent: number) => void) => {
+    const {
+        refetch: refetchUpdaterState,
+    } = useUpdaterStateQuery();
+
+    return useMutation({
+        mutationFn: (file: File) => {
+            return uploadUpdaterBinary(file, onProgress);
+        },
+        onError: useOnCommandError("Updater"),
+        onSettled: () => {
             refetchUpdaterState().catch(() => {/*intentional*/});
         }
     });

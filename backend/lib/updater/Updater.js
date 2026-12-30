@@ -1,10 +1,10 @@
-const fs = require("fs");
 const GithubValetudoNightlyUpdateProvider = require("./lib/update_provider/GithubValetudoNightlyUpdateProvider");
 const GithubValetudoUpdateProvider = require("./lib/update_provider/GithubValetudoUpdateProvider");
 const Logger = require("../Logger");
 const NullUpdateProvider = require("./lib/update_provider/NullUpdateProvider");
 const States = require("../entities/core/updater");
 const Steps = require("./lib/steps");
+const UpdaterUtils = require("./lib/UpdaterUtils");
 
 
 class Updater {
@@ -45,12 +45,15 @@ class Updater {
         clearTimeout(this.pendingCleanupTimeout);
         this.cleanupHandler();
 
-        switch (updaterConfig.updateProvider.type) {
+        switch (ONLINE_UPDATES_ALLOWED ? updaterConfig.updateProvider.type : NullUpdateProvider.TYPE) {
             case GithubValetudoUpdateProvider.TYPE:
                 this.updateProvider = new GithubValetudoUpdateProvider();
                 break;
             case GithubValetudoNightlyUpdateProvider.TYPE:
                 this.updateProvider = new GithubValetudoNightlyUpdateProvider();
+                break;
+            case NullUpdateProvider.TYPE:
+                this.updateProvider = new NullUpdateProvider();
                 break;
             default:
                 Logger.error(`Invalid UpdateProvider ${updaterConfig.updateProvider.type}`);
@@ -75,6 +78,9 @@ class Updater {
      * @return {void}
      */
     triggerCheck(force) {
+        if (!ONLINE_UPDATES_ALLOWED) {
+            throw new Error("This build of Valetudo can only be updated by uploading a binary");
+        }
         if (
             !(
                 this.state instanceof States.ValetudoUpdaterIdleState ||
@@ -139,43 +145,82 @@ class Updater {
         };
 
         step.execute().then((state) => {
-            this.state = state;
-
-            const downloadPath = state.downloadPath;
-            const downloadPathFd = state.downloadPathFd;
-
-            this.cleanupHandler = () => {
-                try {
-                    fs.closeSync(downloadPathFd);
-                } catch (e) {
-                    /* intentional */
-                }
-
-                try {
-                    fs.unlinkSync(downloadPath);
-                } catch (e) {
-                    /* intentional */
-                }
-
-
-                this.state = new States.ValetudoUpdaterIdleState({
-                    currentVersion: this.updateProvider.getCurrentVersion()
-                });
-
-                this.cleanupHandler = () => {};
-            };
-
-            this.pendingCleanupTimeout = setTimeout(() => {
-                Logger.warn("Updater: User confirmation timeout.");
-
-                this.cleanupHandler();
-            }, 10 * 60 * 1000); // 10 minutes
+            this.waitForConfirmation(state);
         }).catch(err => {
             this.state = new States.ValetudoUpdaterErrorState({
                 type: err.type,
                 message: err.message
             });
         });
+    }
+
+    /**
+     * Unlike with downloads, errors are reported to the caller instead of via the updaters state
+     *
+     * @param {import("stream").Readable} binary
+     * @param {number} size in bytes
+     * @return {Promise<void>}
+     */
+    async upload(binary, size) {
+        if (
+            this.state.busy ||
+            !(
+                this.state instanceof States.ValetudoUpdaterIdleState ||
+                this.state instanceof States.ValetudoUpdaterErrorState ||
+                this.state instanceof States.ValetudoUpdaterNoUpdateRequiredState
+            )
+        ) {
+            throw new Error("Binaries can only be uploaded when the updaters state is idle or error");
+        }
+
+        this.state.busy = true;
+
+        const step = new Steps.ValetudoUpdaterUploadStep({
+            embedded: this.config.get("embedded"),
+            robot: this.robot,
+            binary: binary,
+            size: size
+        });
+
+        try {
+            this.waitForConfirmation(await step.execute());
+        } catch (e) {
+            this.state = new States.ValetudoUpdaterIdleState({
+                currentVersion: this.updateProvider.getCurrentVersion()
+            });
+
+            throw e;
+        }
+    }
+
+    /**
+     * @private
+     * @param {import("../entities/core/updater/ValetudoUpdaterApplyPendingState")} state
+     */
+    waitForConfirmation(state) {
+        clearTimeout(this.pendingCleanupTimeout);
+        this.cleanupHandler();
+
+        this.state = state;
+
+        const downloadPath = state.downloadPath;
+        const downloadPathFd = state.downloadPathFd;
+
+        this.cleanupHandler = () => {
+            UpdaterUtils.discardBinary(downloadPath, downloadPathFd);
+
+            this.state = new States.ValetudoUpdaterIdleState({
+                currentVersion: this.updateProvider.getCurrentVersion()
+            });
+
+            this.cleanupHandler = () => {};
+        };
+
+        this.pendingCleanupTimeout = setTimeout(() => {
+            Logger.warn("Updater: User confirmation timeout.");
+
+            this.cleanupHandler();
+        }, 10 * 60 * 1000); // 10 minutes
     }
 
     /**
@@ -186,6 +231,7 @@ class Updater {
             throw new Error("Can only apply if there's finalization pending");
         }
 
+        clearTimeout(this.pendingCleanupTimeout);
         this.state.busy = true;
 
         const step = new Steps.ValetudoUpdaterApplyStep({
@@ -197,6 +243,7 @@ class Updater {
         });
 
         step.execute().catch(err => { //no .then() required as the system will reboot/the process will restart
+            this.cleanupHandler();
             this.state = new States.ValetudoUpdaterErrorState({
                 type: err.type,
                 message: err.message
@@ -204,6 +251,10 @@ class Updater {
         });
     }
 }
+
+// The upstream releases on GitHub do not contain the changes of this build, so installing one would remove them.
+// This intentionally takes precedence over the configuration, as existing ones have a GitHub provider configured
+const ONLINE_UPDATES_ALLOWED = false;
 
 Updater.SPACE_REQUIREMENTS = 40 * 1024 * 1024;
 Updater.ARCHITECTURES = {

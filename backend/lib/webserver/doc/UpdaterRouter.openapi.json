@@ -80,6 +80,33 @@
       }
     }
   },
+  "/api/v2/updater/upload": {
+    "put": {
+      "tags": [
+        "Updater"
+      ],
+      "summary": "Upload a Valetudo binary",
+      "description": "The uploaded binary will only be installed after using the apply action. Please do keep in mind that this is a potentially dangerous operation.",
+      "requestBody": {
+        "content": {
+          "application/octet-stream": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/components/responses/200"
+        },
+        "400": {
+          "$ref": "#/components/responses/400"
+        }
+      }
+    }
+  },
   "/api/v2/updater/config": {
     "get": {
       "tags": [

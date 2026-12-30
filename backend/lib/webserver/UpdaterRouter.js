@@ -49,6 +49,17 @@ class UpdaterRouter {
             }
         });
 
+        this.router.put("/upload", async (req, res) => {
+            try {
+                await this.updater.upload(req, parseInt(req.headers["content-length"]));
+
+                res.sendStatus(200);
+            } catch (e) {
+                Logger.warn("Error while uploading a binary to the Updater", e);
+                res.status(400).json(e.message);
+            }
+        });
+
         this.router.get("/config", (req, res) => {
             const currentConfig = this.config.get("updater");
 

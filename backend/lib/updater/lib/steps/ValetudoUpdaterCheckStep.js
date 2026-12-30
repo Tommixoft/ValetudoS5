@@ -1,7 +1,6 @@
 const crypto = require("crypto");
 const Logger = require("../../../Logger");
 const path = require("path/posix");
-const stateAttrs = require("../../../entities/state/attributes");
 const States = require("../../../entities/core/updater");
 const Tools = require("../../../utils/Tools");
 const UpdaterUtils = require("../UpdaterUtils");
@@ -35,33 +34,7 @@ class ValetudoUpdaterCheckStep extends ValetudoUpdaterStep {
         const arch = this.architectures[process.arch];
         const currentVersion = this.updateProvider.getCurrentVersion();
 
-        if (this.embedded !== true) {
-            throw new ValetudoUpdaterError(
-                ValetudoUpdaterError.ERROR_TYPE.NOT_EMBEDDED,
-                "Updating is only possible in embedded mode"
-            );
-        }
-
-        try {
-            await this.robot.pollState();
-        } catch (e) {
-            throw new ValetudoUpdaterError(
-                ValetudoUpdaterError.ERROR_TYPE.UNKNOWN,
-                "Error while polling the robots state"
-            );
-        }
-
-        const statusAttribute = this.robot.state.getFirstMatchingAttributeByConstructor(
-            stateAttrs.StatusStateAttribute
-        );
-
-        if (!(statusAttribute && statusAttribute.value === stateAttrs.StatusStateAttribute.VALUE.DOCKED)) {
-            throw new ValetudoUpdaterError(
-                ValetudoUpdaterError.ERROR_TYPE.NOT_DOCKED,
-                "Updating is only possible while the robot is docked"
-            );
-        }
-
+        await UpdaterUtils.assertRobotIsReady(this.embedded, this.robot); //Throws a ValetudoUpdaterError
 
         const {
             requiresUPX,

@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require("path");
+const {execFileSync} = require("child_process");
 
 
 function GET_VALETUDO_VERSION() {
@@ -26,8 +27,14 @@ function GET_COMMIT_ID() {
         const rootDirectory = path.resolve(__dirname, "..");
         commitId = fs.readFileSync(rootDirectory + "/.git/HEAD", {"encoding": "utf-8"}).trim();
 
-        if (commitId.match(/^ref: refs\/heads\/master$/) !== null) {
-            commitId = fs.readFileSync(rootDirectory + "/.git/refs/heads/master", {"encoding": "utf-8"}).trim();
+        const branch = commitId.match(/^ref: (?<ref>refs\/heads\/.+)$/)?.groups.ref;
+        if (branch !== undefined) {
+            commitId = fs.readFileSync(path.join(rootDirectory, ".git", branch), {"encoding": "utf-8"}).trim();
+        }
+
+        // The frontend uses the commit id to detect that it is outdated, so different builds of the same commit need different ones
+        if (execFileSync("git", ["status", "--porcelain"], {cwd: rootDirectory}).toString().trim() !== "") {
+            commitId += `-modified-${Date.now()}`;
         }
     } catch (e) {
         //intentional

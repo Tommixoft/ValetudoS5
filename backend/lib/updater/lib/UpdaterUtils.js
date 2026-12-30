@@ -1,11 +1,48 @@
 const fs = require("fs");
 const LinuxTools = require("../../utils/LinuxTools");
 const os = require("os");
+const stateAttrs = require("../../entities/state/attributes");
 const ValetudoUpdaterError = require("./ValetudoUpdaterError");
 const {default: axios} = require("axios");
 
 const SPACE_REQUIRED_REGULAR = 40 * 1024 * 1024;
 const SPACE_REQUIRED_UPX = 20 * 1024 * 1024;
+
+/**
+ *
+ * @param {boolean} embedded
+ * @param {import("../../core/ValetudoRobot")} robot
+ * @returns {Promise<void>}
+ * @throws {ValetudoUpdaterError}
+ */
+async function assertRobotIsReady(embedded, robot) {
+    if (embedded !== true) {
+        throw new ValetudoUpdaterError(
+            ValetudoUpdaterError.ERROR_TYPE.NOT_EMBEDDED,
+            "Updating is only possible in embedded mode"
+        );
+    }
+
+    try {
+        await robot.pollState();
+    } catch (e) {
+        throw new ValetudoUpdaterError(
+            ValetudoUpdaterError.ERROR_TYPE.UNKNOWN,
+            "Error while polling the robots state"
+        );
+    }
+
+    const statusAttribute = robot.state.getFirstMatchingAttributeByConstructor(
+        stateAttrs.StatusStateAttribute
+    );
+
+    if (!(statusAttribute && statusAttribute.value === stateAttrs.StatusStateAttribute.VALUE.DOCKED)) {
+        throw new ValetudoUpdaterError(
+            ValetudoUpdaterError.ERROR_TYPE.NOT_DOCKED,
+            "Updating is only possible while the robot is docked"
+        );
+    }
+}
 
 /**
  *
@@ -117,6 +154,25 @@ function storageSurvey() {
 
 /**
  *
+ * @param {string} binaryPath
+ * @param {number} fd
+ */
+function discardBinary(binaryPath, fd) {
+    try {
+        fs.closeSync(fd);
+    } catch (e) {
+        // intentionally ignored, as failed write streams close the fd by themselves
+    }
+
+    try {
+        fs.unlinkSync(binaryPath);
+    } catch (e) {
+        /* intentional */
+    }
+}
+
+/**
+ *
  * @param {Array<import("./update_provider/ValetudoRelease")>} releases
  * @param {string} currentVersion
  * @param {boolean} force
@@ -184,7 +240,9 @@ async function get(url, options = {}) {
 }
 
 module.exports = {
+    assertRobotIsReady: assertRobotIsReady,
     storageSurvey: storageSurvey,
     determineReleaseToDownload: determineReleaseToDownload,
+    discardBinary: discardBinary,
     get: get
 };

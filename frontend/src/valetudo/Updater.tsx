@@ -1,7 +1,8 @@
 import {
     UpdaterState,
     useUpdaterCommandMutation,
-    useUpdaterStateQuery
+    useUpdaterStateQuery,
+    useUpdaterUploadMutation
 } from "../api";
 import {
     SystemUpdateAlt as UpdaterIcon,
@@ -172,12 +173,12 @@ const UpdaterStateComponent : React.FunctionComponent<{ state: UpdaterState | un
                     return (
                         <Typography>
                             You are currently running Valetudo {state.currentVersion}.<br/>
-                            There may be newer versions of Valetudo available.
+                            To update, upload a Valetudo binary that was built for this robot.
                         </Typography>
                     );
                 case "ValetudoUpdaterApplyPendingState":
                     return (
-                        <Typography>Successfully downloaded {state.version}</Typography>
+                        <Typography>Successfully received {state.version}</Typography>
                     );
                 case "ValetudoUpdaterDisabledState":
                     return (
@@ -240,7 +241,7 @@ const UpdaterStateComponent : React.FunctionComponent<{ state: UpdaterState | un
                     state.__class === "ValetudoUpdaterApplyPendingState" && !state.busy &&
                     <Typography color="red" style={{marginTop:"1rem", width: "80%"}}>
                         Please keep in mind that each update can require troubleshooting post-update.<br/>
-                        Make sure that you&apos;ve thoroughly read the changelog to be aware of possible breaking changes.
+                        If the uploaded file is not a working Valetudo binary, you will need SSH access to the robot to restore it.
                     </Typography>
                 }
             </Grid2>
@@ -264,7 +265,7 @@ const UpdaterControls : React.FunctionComponent<{ state: UpdaterState}> = ({
                         state.__class === "ValetudoUpdaterErrorState" ||
                         state.__class === "ValetudoUpdaterNoUpdateRequiredState"
                     ) &&
-                        <StartUpdateControls busyState={state.busy}/>
+                        <UploadUpdateControls busyState={state.busy}/>
                 }
                 {
                     (
@@ -283,25 +284,42 @@ const UpdaterControls : React.FunctionComponent<{ state: UpdaterState}> = ({
     );
 };
 
-const StartUpdateControls: React.FunctionComponent<{
+const UploadUpdateControls: React.FunctionComponent<{
     busyState: boolean
 }> = ({
     busyState
 }) => {
-    const {mutate: sendCommand, isPending: commandExecuting} = useUpdaterCommandMutation();
+    const fileInput = React.useRef<HTMLInputElement>(null);
+    const [progressPercent, setProgressPercent] = React.useState(0);
+    const {mutate: uploadBinary, isPending: uploading} = useUpdaterUploadMutation(setProgressPercent);
 
     return (
-        <Button
-            loading={commandExecuting}
-            variant="outlined"
-            disabled={busyState}
-            onClick={() => {
-                sendCommand("check");
-            }}
-            sx={{mt: 1, mb: 1}}
-        >
-            Check for Updates
-        </Button>
+        <>
+            <input
+                ref={fileInput}
+                type="file"
+                hidden
+                onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+
+                    if (file) {
+                        setProgressPercent(0);
+                        uploadBinary(file);
+                    }
+                }}
+            />
+            <Button
+                variant="outlined"
+                disabled={busyState || uploading}
+                onClick={() => {
+                    fileInput.current?.click();
+                }}
+                sx={{mt: 1, mb: 1}}
+            >
+                {uploading ? `Uploading (${progressPercent}%)` : "Upload Binary"}
+            </Button>
+        </>
     );
 };
 
@@ -370,7 +388,7 @@ const ApplyUpdateControls: React.FunctionComponent<{
             </Button>
             <ConfirmationDialog
                 title="Apply Update?"
-                text="Do you want to apply the downloaded update? The robot may reboot during this procedure."
+                text="Do you want to install the uploaded binary? The robot may reboot during this procedure."
                 open={dialogOpen}
                 onClose={() => {
                     setDialogOpen(false);

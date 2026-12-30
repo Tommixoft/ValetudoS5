@@ -1015,6 +1015,22 @@ export const sendUpdaterCommand = async (
     );
 };
 
+export const uploadUpdaterBinary = async (
+    file: File,
+    onProgress: (percent: number) => void
+): Promise<void> => {
+    await valetudoAPI.put(
+        "/updater/upload",
+        file,
+        {
+            headers: {"Content-Type": "application/octet-stream"},
+            onUploadProgress: ({progress}) => {
+                onProgress(Math.round((progress ?? 0) * 100));
+            }
+        }
+    );
+};
+
 export const fetchCurrentStatistics = async (): Promise<Array<ValetudoDataPoint>> => {
     return valetudoAPI
         .get<Array<ValetudoDataPoint>>(`/robot/capabilities/${Capability.CurrentStatistics}`)
