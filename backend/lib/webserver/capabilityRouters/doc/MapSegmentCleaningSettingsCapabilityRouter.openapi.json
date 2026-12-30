@@ -1,0 +1,124 @@
+{
+  "/api/v2/robot/capabilities/MapSegmentCleaningSettingsCapability": {
+    "get": {
+      "tags": [
+        "MapSegmentCleaningSettingsCapability"
+      ],
+      "summary": "Get the cleaning settings of the segments",
+      "responses": {
+        "200": {
+          "description": "Ok",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "segments": {
+                    "type": "object",
+                    "description": "By segment ID",
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "fanSpeed": {
+                          "type": "string"
+                        },
+                        "iterations": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "segments"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "put": {
+      "tags": [
+        "MapSegmentCleaningSettingsCapability"
+      ],
+      "summary": "Change the cleaning settings of the segments",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "segments": {
+                  "type": "object",
+                  "description": "By segment ID",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "fanSpeed": {
+                        "type": "string"
+                      },
+                      "iterations": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [
+                "enabled",
+                "segments"
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/components/responses/200"
+        },
+        "400": {
+          "$ref": "#/components/responses/400"
+        }
+      }
+    }
+  },
+  "/api/v2/robot/capabilities/MapSegmentCleaningSettingsCapability/properties": {
+    "get": {
+      "tags": [
+        "MapSegmentCleaningSettingsCapability"
+      ],
+      "summary": "Get the possible values for the cleaning settings of the segments",
+      "responses": {
+        "200": {
+          "description": "Ok",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fanSpeeds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "maxIterations": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

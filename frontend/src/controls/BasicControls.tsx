@@ -10,10 +10,14 @@ import {
 } from "@mui/material";
 import {
     BasicControlCommand,
+    Capability,
     StatusState,
     useBasicControlMutation,
+    useRechargeCommandMutation,
+    useRechargeStateQuery,
     useRobotStatusQuery,
 } from "../api";
+import {useCapabilitiesSupported} from "../CapabilitiesProvider";
 import {
     Home as HomeIcon,
     Pause as PauseIcon,
@@ -47,10 +51,17 @@ const BasicControls = (): React.ReactElement => {
         hasPendingMapAction: hasPendingMapAction
     } = usePendingMapAction();
 
-    const isPending = basicControlIsExecuting;
+    const [rechargeControlSupported] = useCapabilitiesSupported(Capability.RechargeControl);
+    const {data: rechargeState} = useRechargeStateQuery(rechargeControlSupported);
+    const {mutate: sendRechargeCommand, isPending: rechargeCommandIsExecuting} = useRechargeCommandMutation();
+    const hasInterruptedCleanup = rechargeState !== undefined && rechargeState.status !== "none";
+
+    const isPending = basicControlIsExecuting || rechargeCommandIsExecuting;
 
     const sendCommand = (command: BasicControlCommand) => {
-        if (command === "start" && hasPendingMapAction) {
+        if (command === "start" && hasInterruptedCleanup && status?.value === "docked") {
+            sendRechargeCommand("continue");
+        } else if (command === "start" && hasPendingMapAction) {
             setStartConfirmationDialogOpen(true);
         } else {
             executeBasicControlCommand(command);

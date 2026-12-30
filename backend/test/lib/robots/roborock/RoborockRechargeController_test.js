@@ -1,87 +1,39 @@
 const assert = require("node:assert");
-const fs = require("fs");
-const path = require("path");
 const { afterEach, beforeEach, describe, it, mock } = require("node:test");
 
 const DoNotDisturbCapability = require("../../../../lib/core/capabilities/DoNotDisturbCapability");
 const entities = require("../../../../lib/entities");
+const FakeRoborockS5 = require("../../../helpers/FakeRoborockS5");
 const Logger = require("../../../../lib/Logger");
 const RoborockMapParser = require("../../../../lib/robots/roborock/RoborockMapParser");
 const RoborockRechargeController = require("../../../../lib/robots/roborock/RoborockRechargeController");
-const ValetudoDNDConfiguration = require("../../../../lib/entities/core/ValetudoDNDConfiguration");
 
-const {BatteryStateAttribute, StatusStateAttribute} = entities.state.attributes;
+const {StatusStateAttribute} = entities.state.attributes;
 const STATUS = StatusStateAttribute.VALUE;
 const FLAG = StatusStateAttribute.FLAG;
 const SECOND = 1000;
 const HOUR = 60 * 60 * SECOND;
 
-function loadMap(name) {
-    return RoborockMapParser.PARSE(fs.readFileSync(path.join(__dirname, "/res/map/", name)));
-}
-
-const MAP = loadMap("S5_FW2020_with_segments.bin");
-const MAP_WITHOUT_SEGMENTS = loadMap("S5_FW1886_without_extra_data.bin");
 // The robot is standing in segment 2, which makes it unfinished
 const UNFINISHED_SEGMENTS_COMMAND = {
     method: "app_segment_clean",
     args: [{segments: [2, 3, 8], repeat: 1, clean_order_mode: 0}]
 };
 
-class FakeRobot {
-    constructor() {
-        const settings = {robot: {implementation: "auto", implementationSpecificConfig: {ip: "127.0.0.1"}}};
-
-        this.config = {
-            get: key => settings[key],
-            set: (key, value) => {
-                settings[key] = value;
-            }
-        };
-        this.state = new entities.state.RobotState({map: MAP});
-        this.dnd = new ValetudoDNDConfiguration({
-            enabled: false,
-            start: {hour: 22, minute: 0},
-            end: {hour: 8, minute: 0}
-        });
-        this.capabilities = {
-            [DoNotDisturbCapability.TYPE]: {getDndConfiguration: async () => this.dnd}
-        };
-        this.sentCommands = [];
-        this.controller = new RoborockRechargeController({robot: this});
-    }
-
-    async pollState() {
-        return this.state;
-    }
-
-    async sendCommand(method, args) {
-        this.controller.handleCommand(method, args);
-        this.sentCommands.push({method: method, args: args});
-    }
-
-    takeSentCommands() {
-        return this.sentCommands.splice(0);
-    }
-
-    async report(value, level, options = {}) {
-        this.state.upsertFirstMatchingAttribute(new StatusStateAttribute({value: value, ...options}));
-        this.state.upsertFirstMatchingAttribute(new BatteryStateAttribute({level: level}));
-
-        mock.timers.tick(30 * SECOND);
-        await this.controller.dockOrResumeIfRequired();
-    }
-}
-
 describe("RoborockRechargeController", () => {
+    let controller;
     let robot;
 
     beforeEach(() => {
         Logger.setLogLevel("error");
         mock.timers.enable({apis: ["Date"], now: new Date("2100-01-01T12:00:00Z")});
 
-        robot = new FakeRobot();
-        robot.controller.updateSettings({dockLevel: 40, resumeLevel: 70});
+        robot = new FakeRoborockS5(fakeRobot => {
+            controller = new RoborockRechargeController({robot: fakeRobot});
+
+            return [controller];
+        });
+        controller.updateSettings({dockLevel: 40, resumeLevel: 70});
     });
 
     afterEach(() => {
@@ -109,7 +61,7 @@ describe("RoborockRechargeController", () => {
         });
 
         it("does nothing when turned off", async () => {
-            robot.controller.updateSettings({dockLevel: undefined});
+            controller.updateSettings({dockLevel: undefined});
 
             await robot.report(STATUS.CLEANING, 41);
             await robot.report(STATUS.CLEANING, 21);
@@ -140,7 +92,7 @@ describe("RoborockRechargeController", () => {
         }
 
         it("does not return to the dock early if the cleanup could not be continued", async () => {
-            robot.state.map = MAP_WITHOUT_SEGMENTS;
+            robot.state.map = FakeRoborockS5.LOAD_MAP("S5_FW1886_without_extra_data.bin");
             await robot.report(STATUS.CLEANING, 41);
             await robot.report(STATUS.CLEANING, 40);
             await robot.report(STATUS.CLEANING, 30);
@@ -160,7 +112,7 @@ describe("RoborockRechargeController", () => {
 
         it("does not send commands after the shutdown", async () => {
             await robot.report(STATUS.CLEANING, 41);
-            robot.controller.shutdown();
+            robot.automationRunner.shutdown();
             await robot.report(STATUS.CLEANING, 40);
 
             assert.deepStrictEqual(robot.takeSentCommands(), []);
@@ -172,7 +124,7 @@ describe("RoborockRechargeController", () => {
             robot.sendCommand = async () => {
                 throw new Error("timeout");
             };
-            await assert.rejects(robot.report(STATUS.CLEANING, 40), /timeout/);
+            await robot.report(STATUS.CLEANING, 40);
             robot.sendCommand = sendCommand;
             await robot.report(STATUS.CLEANING, 40);
             await robot.report(STATUS.CLEANING, 40);
@@ -235,7 +187,7 @@ describe("RoborockRechargeController", () => {
 
         it("never starts a full cleanup if the interrupted one is unknown", async () => {
             await robot.report(STATUS.CLEANING, 35, {flag: FLAG.SEGMENT});
-            robot.controller.handleLowBatteryReturn();
+            controller.handleLowBatteryReturn();
             await robot.report(STATUS.RETURNING, 20);
             await robot.report(STATUS.DOCKED, 70);
             await robot.report(STATUS.DOCKED, 100);
@@ -244,7 +196,7 @@ describe("RoborockRechargeController", () => {
         });
 
         it("continues unfinished zones", async () => {
-            const segment = MAP.layers.find(l => l.metaData.segmentId === "8").dimensions;
+            const segment = robot.state.map.layers.find(l => l.metaData.segmentId === "8").dimensions;
             const zone = [
                 segment.x.min * 50,
                 RoborockMapParser.DIMENSION_MM - segment.y.max * 50,
@@ -267,7 +219,7 @@ describe("RoborockRechargeController", () => {
             await robot.report(STATUS.CLEANING, 35, {flag: FLAG.SEGMENT});
             robot.takeSentCommands();
 
-            robot.controller.handleLowBatteryReturn();
+            controller.handleLowBatteryReturn();
             await robot.report(STATUS.RETURNING, 20, {flag: FLAG.RESUMABLE, metaData: {segment_cleaning: true}});
             await robot.report(STATUS.DOCKED, 70, {flag: FLAG.RESUMABLE, metaData: {segment_cleaning: true}});
 
@@ -389,13 +341,6 @@ describe("RoborockRechargeController", () => {
     });
 
     describe("restarts", () => {
-        function restart() {
-            robot.controller.shutdown();
-            robot.controller = new RoborockRechargeController({robot: robot});
-            robot.controller.start();
-            clearTimeout(robot.controller.nextCheckTimeout);
-        }
-
         it("resumes after a reboot during the do not disturb time", async () => {
             robot.dnd.enabled = true;
             robot.dnd.start = {hour: 12, minute: 0};
@@ -403,7 +348,7 @@ describe("RoborockRechargeController", () => {
             await rechargeDuringFullCleanup();
             await robot.report(STATUS.DOCKED, 90);
 
-            restart();
+            robot.restart();
             await robot.report(STATUS.IDLE, 90);
             await robot.report(STATUS.DOCKED, 100);
             assert.deepStrictEqual(robot.takeSentCommands(), []);
@@ -416,7 +361,7 @@ describe("RoborockRechargeController", () => {
         it("waits for the time to be synchronized while do not disturb is enabled", async () => {
             robot.dnd.enabled = true;
             await rechargeDuringFullCleanup();
-            restart();
+            robot.restart();
             mock.timers.setTime(12 * HOUR);
             await robot.report(STATUS.DOCKED, 100);
 
@@ -425,7 +370,7 @@ describe("RoborockRechargeController", () => {
 
         it("does not resume while the age of a restored recharge is unknown", async () => {
             await rechargeDuringFullCleanup();
-            restart();
+            robot.restart();
             mock.timers.setTime(HOUR);
             await robot.report(STATUS.DOCKED, 100);
 
@@ -435,7 +380,7 @@ describe("RoborockRechargeController", () => {
         it("does not resume when shut down while the do not disturb time is requested", async () => {
             await rechargeDuringFullCleanup();
             robot.capabilities[DoNotDisturbCapability.TYPE].getDndConfiguration = async () => {
-                robot.controller.shutdown();
+                robot.automationRunner.shutdown();
 
                 return robot.dnd;
             };
@@ -450,7 +395,7 @@ describe("RoborockRechargeController", () => {
             await robot.report(STATUS.CLEANING, 70);
             robot.takeSentCommands();
 
-            restart();
+            robot.restart();
             await robot.report(STATUS.DOCKED, 100);
 
             assert.deepStrictEqual(robot.takeSentCommands(), []);
@@ -458,6 +403,100 @@ describe("RoborockRechargeController", () => {
                 robot.config.get("robot").implementationSpecificConfig.recharge,
                 {dockLevel: 40, resumeLevel: 70}
             );
+        });
+    });
+
+    describe("continuing early", () => {
+        it("continues below the resume level", async () => {
+            await rechargeDuringFullCleanup();
+            await robot.report(STATUS.DOCKED, 45, {flag: FLAG.RESUMABLE});
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+
+            await controller.continueNow();
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "app_start", args: []}]);
+
+            await robot.report(STATUS.CLEANING, 45);
+            assert.strictEqual(controller.getState().status, "none");
+        });
+
+        it("continues during the do not disturb time", async () => {
+            robot.dnd.enabled = true;
+            robot.dnd.start = {hour: 11, minute: 0};
+            robot.dnd.end = {hour: 13, minute: 0};
+            await rechargeDuringFullCleanup();
+            await robot.report(STATUS.DOCKED, 70);
+            assert.strictEqual(controller.getState().status, "waiting");
+
+            await controller.continueNow();
+            assert.deepStrictEqual(robot.takeSentCommands(), [UNFINISHED_SEGMENTS_COMMAND]);
+        });
+
+        it("does not prevent the next recharge if no segment was finished in the meantime", async () => {
+            await rechargeDuringFullCleanup();
+            await robot.report(STATUS.DOCKED, 45);
+            await controller.continueNow();
+            await robot.report(STATUS.CLEANING, 45, {flag: FLAG.SEGMENT});
+            robot.takeSentCommands();
+            await robot.report(STATUS.CLEANING, 40, {flag: FLAG.SEGMENT});
+
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "app_charge", args: []}]);
+        });
+
+        it("does not send the command twice", async () => {
+            await rechargeDuringFullCleanup();
+            await robot.report(STATUS.DOCKED, 45);
+            await controller.continueNow();
+            await controller.continueNow();
+
+            assert.deepStrictEqual(robot.takeSentCommands(), [UNFINISHED_SEGMENTS_COMMAND]);
+        });
+
+        it("still resumes automatically if the robot did not start", async () => {
+            const resumableStatus = {flag: FLAG.RESUMABLE, metaData: {segment_cleaning: true}};
+            await robot.report(STATUS.CLEANING, 35, {flag: FLAG.SEGMENT});
+            controller.handleLowBatteryReturn();
+            await robot.report(STATUS.RETURNING, 20, resumableStatus);
+            for (let i = 0; i < 4; i++) {
+                await robot.report(STATUS.DOCKED, 21, resumableStatus);
+                await controller.continueNow();
+                mock.timers.tick(60 * SECOND);
+            }
+            assert.strictEqual(robot.takeSentCommands().length, 4);
+
+            await robot.report(STATUS.DOCKED, 70, resumableStatus);
+            assert.deepStrictEqual(robot.takeSentCommands(), [{method: "resume_segment_clean", args: []}]);
+        });
+
+        it("is rejected without an interrupted cleanup", async () => {
+            await robot.report(STATUS.DOCKED, 45);
+
+            await assert.rejects(controller.continueNow(), /no cleanup waiting/);
+        });
+
+        it("is rejected while the robot is returning", async () => {
+            await rechargeDuringFullCleanup();
+
+            await assert.rejects(controller.continueNow(), /while the robot is docked/);
+            assert.strictEqual(controller.getState().status, "returning");
+        });
+
+        it("stays docked after being cancelled", async () => {
+            await rechargeDuringFullCleanup();
+            await robot.report(STATUS.DOCKED, 45, {flag: FLAG.RESUMABLE});
+            assert.strictEqual(controller.getState().status, "recharging");
+
+            controller.cancel();
+            await robot.report(STATUS.DOCKED, 70, {flag: FLAG.RESUMABLE});
+
+            assert.strictEqual(controller.getState().status, "none");
+            assert.deepStrictEqual(robot.takeSentCommands(), []);
+        });
+
+        it("is cancelled by turning the custom levels off", async () => {
+            await rechargeDuringFullCleanup();
+            controller.updateSettings({dockLevel: undefined});
+
+            assert.deepStrictEqual(controller.getState(), {dockLevel: null, resumeLevel: 70, status: "none"});
         });
     });
 
@@ -470,16 +509,22 @@ describe("RoborockRechargeController", () => {
         });
 
         it("rejects levels that are too close to each other", () => {
-            assert.throws(() => robot.controller.updateSettings({dockLevel: 65}), /at least 10%/);
-            assert.throws(() => robot.controller.updateSettings({resumeLevel: 45}), /at least 10%/);
-            assert.deepStrictEqual(robot.controller.getSettings(), {dockLevel: 40, resumeLevel: 70});
+            assert.throws(() => controller.updateSettings({dockLevel: 65}), /at least 10%/);
+            assert.throws(() => controller.updateSettings({resumeLevel: 45}), /at least 10%/);
+            assert.deepStrictEqual(controller.getSettings(), {dockLevel: 40, resumeLevel: 70});
+        });
+
+        it("rejects levels that are not offered", () => {
+            for (const settings of [{dockLevel: 20}, {dockLevel: 41}, {dockLevel: NaN}, {resumeLevel: 105}, {resumeLevel: NaN}]) {
+                assert.throws(() => controller.updateSettings(settings), /Invalid (dock|resume) level/);
+            }
         });
 
         it("accepts any resume level while turned off", () => {
-            robot.controller.updateSettings({dockLevel: undefined});
-            robot.controller.updateSettings({resumeLevel: 35});
+            controller.updateSettings({dockLevel: undefined});
+            controller.updateSettings({resumeLevel: 35});
 
-            assert.deepStrictEqual(robot.controller.getSettings(), {dockLevel: undefined, resumeLevel: 35});
+            assert.deepStrictEqual(controller.getSettings(), {dockLevel: undefined, resumeLevel: 35});
         });
     });
 });

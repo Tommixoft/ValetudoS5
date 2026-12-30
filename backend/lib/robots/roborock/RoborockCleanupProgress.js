@@ -4,9 +4,7 @@ const PointMapEntity = require("../../entities/map/entities/PointMapEntity");
 const RoborockMapParser = require("./RoborockMapParser");
 
 /**
- * @typedef {object} RoborockCommand
- * @property {string} method
- * @property {Array<any>} args
+ * @typedef {import("./RoborockAutomationRunner").RoborockCommand} RoborockCommand
  */
 
 /**

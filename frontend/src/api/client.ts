@@ -65,6 +65,10 @@ import {
     Timer,
     TimerInformation,
     TimerProperties,
+    BatteryHealth,
+    RechargeState,
+    SegmentCleaningSettings,
+    SegmentCleaningSettingsProperties,
     UpdaterConfiguration,
     UpdaterState,
     ValetudoCustomizations,
@@ -976,6 +980,50 @@ export const sendCombinedVirtualRestrictionsUpdate = async (
         `/robot/capabilities/${Capability.CombinedVirtualRestrictions}`,
         parameters
     );
+};
+
+export const fetchRechargeState = async (): Promise<RechargeState> => {
+    return valetudoAPI
+        .get<RechargeState>(`/robot/capabilities/${Capability.RechargeControl}`)
+        .then(({data}) => {
+            return data;
+        });
+};
+
+export const sendRechargeCommand = async (command: "continue" | "cancel"): Promise<void> => {
+    await valetudoAPI.put(`/robot/capabilities/${Capability.RechargeControl}`, {action: command});
+};
+
+export const fetchBatteryHealth = async (): Promise<BatteryHealth> => {
+    return valetudoAPI
+        .get<BatteryHealth>(`/robot/capabilities/${Capability.BatteryHealth}`)
+        .then(({data}) => {
+            return data;
+        });
+};
+
+export const sendBatteryHealthReset = async (): Promise<void> => {
+    await valetudoAPI.put(`/robot/capabilities/${Capability.BatteryHealth}`, {action: "reset"});
+};
+
+export const fetchSegmentCleaningSettings = async (): Promise<SegmentCleaningSettings> => {
+    return valetudoAPI
+        .get<SegmentCleaningSettings>(`/robot/capabilities/${Capability.MapSegmentCleaningSettings}`)
+        .then(({data}) => {
+            return data;
+        });
+};
+
+export const sendSegmentCleaningSettings = async (settings: SegmentCleaningSettings): Promise<void> => {
+    await valetudoAPI.put(`/robot/capabilities/${Capability.MapSegmentCleaningSettings}`, settings);
+};
+
+export const fetchSegmentCleaningSettingsProperties = async (): Promise<SegmentCleaningSettingsProperties> => {
+    return valetudoAPI
+        .get<SegmentCleaningSettingsProperties>(`/robot/capabilities/${Capability.MapSegmentCleaningSettings}/properties`)
+        .then(({data}) => {
+            return data;
+        });
 };
 
 export const fetchUpdaterConfiguration = async (): Promise<UpdaterConfiguration> => {

@@ -36,6 +36,10 @@ Its methods are:
 Unfortunately, not all vendors support "stop".
 If that's not the case, stop will perform a pause.
 
+## BatteryHealthCapability
+
+This capability shows how long the robot cleans and how much area it covers with its battery as well as how that changes over time.
+
 ## CameraLightControlCapability
 
 Some robots might come with a light source, improving AI Camera obstacle detection in low-light conditions.
@@ -114,6 +118,10 @@ This capability allows manually driving around the robot like an RC car with tan
 ## MapResetCapability
 
 This capability enables you to reset the current map.
+
+## MapSegmentCleaningSettingsCapability
+
+This capability enables you to configure a fan speed and a number of cleanings for each segment.
 
 ## MapSegmentEditCapability
 
@@ -232,6 +240,11 @@ A quirk is a vendor, robot or firmware-specific tunable that doesn't fit into Va
 
 Think of quirks as some kind of convenience playground testing section.
 Usually, they will be tunables that you change once and then likely never touch again.
+
+## RechargeControlCapability
+
+This capability enables you to configure the battery levels at which the robot returns to the dock during a cleanup and at which it continues.
+It also allows you to continue or cancel an interrupted cleanup.
 
 ## SpeakerTestCapability
 
