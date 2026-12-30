@@ -29,14 +29,6 @@
                 'name': 'Build Valetudo armv7',
                 'run': 'npm run build_armv7 --workspace=backend',
               },
-              {
-                'name': 'Build Valetudo armv7 lowmem',
-                'run': 'npm run build_armv7_lowmem --workspace=backend',
-              },
-              {
-                'name': 'Build Valetudo aarch64',
-                'run': 'npm run build_aarch64 --workspace=backend',
-              },
 
               {
                 'name': 'Upload armv7 build',
@@ -45,24 +37,6 @@
                   {
                     'name': 'valetudo-armv7',
                     'path': './build/armv7/valetudo',
-                  },
-              },
-              {
-                'name': 'Upload armv7 lowmem build',
-                'uses': 'actions/upload-artifact@v7',
-                'with':
-                  {
-                    'name': 'valetudo-armv7-lowmem',
-                    'path': './build/armv7/valetudo-lowmem',
-                  },
-              },
-              {
-                'name': 'Upload aarch64 build',
-                'uses': 'actions/upload-artifact@v7',
-                'with':
-                  {
-                    'name': 'valetudo-aarch64',
-                    'path': './build/aarch64/valetudo',
                   },
               },
 
@@ -77,24 +51,6 @@
                   {
                     'name': 'valetudo-armv7.upx',
                     'path': './build/armv7/valetudo.upx',
-                  },
-              },
-              {
-                'name': 'Upload armv7 lowmem upx build',
-                'uses': 'actions/upload-artifact@v7',
-                'with':
-                  {
-                    'name': 'valetudo-armv7-lowmem.upx',
-                    'path': './build/armv7/valetudo-lowmem.upx',
-                  },
-              },
-              {
-                'name': 'Upload aarch64 upx build',
-                'uses': 'actions/upload-artifact@v7',
-                'with':
-                  {
-                    'name': 'valetudo-aarch64.upx',
-                    'path': './build/aarch64/valetudo.upx',
                   },
               },
 

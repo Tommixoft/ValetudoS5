@@ -3,10 +3,8 @@ const Tools = require("../utils/Tools");
 const ValetudoFanSpeedControlTimerPreAction = require("./pre_actions/ValetudoFanSpeedControlTimerPreAction");
 const ValetudoFullCleanupTimerAction = require("./actions/ValetudoFullCleanupTimerAction");
 const ValetudoNTPClientSyncedState = require("../entities/core/ntpClient/ValetudoNTPClientSyncedState");
-const ValetudoOperationModeControlTimerPreAction = require("./pre_actions/ValetudoOperationModeControlTimerPreAction");
 const ValetudoSegmentCleanupTimerAction = require("./actions/ValetudoSegmentCleanupTimerAction");
 const ValetudoTimer = require("../entities/core/ValetudoTimer");
-const ValetudoWaterUsageControlTimerPreAction = require("./pre_actions/ValetudoWaterUsageControlTimerPreAction");
 const {sleep} = require("../utils/misc");
 
 const MS_PER_MIN = 60 * 1000;
@@ -132,18 +130,6 @@ class Scheduler {
                 switch (timerPreActionDefinition.type) {
                     case ValetudoTimer.PRE_ACTION_TYPE.FAN_SPEED_CONTROL:
                         preAction = new ValetudoFanSpeedControlTimerPreAction({
-                            robot: this.robot,
-                            value: timerPreActionDefinition.params.value
-                        });
-                        break;
-                    case ValetudoTimer.PRE_ACTION_TYPE.WATER_USAGE_CONTROL:
-                        preAction = new ValetudoWaterUsageControlTimerPreAction({
-                            robot: this.robot,
-                            value: timerPreActionDefinition.params.value
-                        });
-                        break;
-                    case ValetudoTimer.PRE_ACTION_TYPE.OPERATION_MODE_CONTROL:
-                        preAction = new ValetudoOperationModeControlTimerPreAction({
                             robot: this.robot,
                             value: timerPreActionDefinition.params.value
                         });

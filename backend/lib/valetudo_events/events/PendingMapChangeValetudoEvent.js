@@ -1,6 +1,6 @@
-const ValetudoEvent = require("./ValetudoEvent");
+const DismissibleValetudoEvent = require("./DismissibleValetudoEvent");
 
-class PendingMapChangeValetudoEvent extends ValetudoEvent {
+class PendingMapChangeValetudoEvent extends DismissibleValetudoEvent {
     /**
      *
      * @param {object}   options

@@ -1,20 +1,22 @@
 const express = require("express");
 const Logger = require("../Logger");
 
+/**
+ * This intentionally checks the requests by itself instead of using the validator of the other routers.
+ * Even if that ever breaks, it has to stay possible to install a version that fixes it
+ */
 class UpdaterRouter {
     /**
      *
      * @param {object} options
      * @param {import("../updater/Updater")} options.updater
      * @param {import("../Configuration")} options.config
-     * @param {*} options.validator
      */
     constructor(options) {
         this.router = express.Router({mergeParams: true});
 
         this.config = options.config;
         this.updater = options.updater;
-        this.validator = options.validator;
 
         this.initRoutes();
     }
@@ -25,9 +27,9 @@ class UpdaterRouter {
             res.json(this.updater.state);
         });
 
-        this.router.put("/", this.validator, async (req, res) => {
+        this.router.put("/", async (req, res) => {
             try {
-                switch (req.body.action) {
+                switch (req.body?.action) {
                     case "check":
                         this.updater.triggerCheck(req.body.force === true);
                         break;
@@ -44,7 +46,7 @@ class UpdaterRouter {
 
                 res.sendStatus(200);
             } catch (e) {
-                Logger.warn("Error while executing action \"" + req.body.action + "\" for Updater", e);
+                Logger.warn(`Error while executing action ${JSON.stringify(req.body?.action)} for Updater`, e);
                 res.status(400).json(e.message);
             }
         });
@@ -68,8 +70,8 @@ class UpdaterRouter {
             });
         });
 
-        this.router.put("/config", this.validator, (req, res) => {
-            if (typeof req.body.updateProvider === "string") {
+        this.router.put("/config", (req, res) => {
+            if (typeof req.body?.updateProvider === "string") {
                 const currentConfig = this.config.get("updater");
 
                 let newUpdateProviderConfig;

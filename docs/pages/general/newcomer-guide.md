@@ -82,7 +82,6 @@ This includes:
 - Room cleaning and management
 - Virtual walls, No-Go and No-Mop zones
 - Zoned cleanups
-- Obstacle avoidance (including the camera-based ones)
 - Various tunables exposed by the firmware
 
 
@@ -95,23 +94,6 @@ so that they could then use that as a base for 3d-modelling and planning.
 
 Furthermore, the standardised Valetudo API allows for the creation of companion services such as [Valeronoi](https://github.com/ccoors/Valeronoi),
 which can build a Wi-Fi signal heatmap from the data provided by Valetudo.
-
-
-## Which robot should I buy to use it with Valetudo?
-
-Valetudo "just works" because every robot it runs on has been bought and tested by myself.
-This eliminates the common pain-points of somewhat similar FOSS projects, where you might end up buying something
-"community supported" that turns out to actually not work at all.
-
-In turn, it however also means that to use Valetudo, you will have to buy one of the supported robots.
-This set is somewhat limited, but it is also limited to robots that are actually a good purchase, so no bad surprises there.
-
-At the time of writing this, we are not lagging behind any major technological leaps. The supported robots include modern models
-that can auto-empty, properly mop and avoid obstacles quite decently.
-It is also worth noting that vacuum robots as a product category have now matured to the point where we're just seeing incremental refinements,
-which, while definitely much appreciated, do not really warrant buying a new ~~computer~~ ~~smartphone~~ robot every year
-
-To choose the right robot to buy, head over to [Buying supported robots](/pages/general/buying-supported-robots/).
 
 
 ## How do I install Valetudo?

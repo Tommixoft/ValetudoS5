@@ -30,18 +30,16 @@ import {
     Hub as ConnectivityIcon,
     SystemUpdateAlt as UpdaterIcon,
     SettingsRemote as SettingsRemoteIcon,
-    Videocam as CameraIcon,
     GitHub as GithubIcon,
     MenuBook as DocsIcon,
     Wysiwyg as SystemInformationIcon,
     Info as AboutIcon,
     Help as HelpIcon,
-    SmartToy as AiIcon,
     SvgIconComponent
 } from "@mui/icons-material";
 import {Link, useLocation} from "react-router-dom";
 import ValetudoEvents from "./ValetudoEvents";
-import {Capability, useDuststreamingConfigurationQuery} from "../api";
+import {Capability} from "../api";
 import {useCapabilitiesSupported} from "../CapabilitiesProvider";
 import {
     RobotMonochromeIcon,
@@ -95,10 +93,8 @@ const menuTree: Array<MenuEntry | MenuSubEntry | MenuSubheader> = [
         requiredCapabilities: {
             capabilities: [
                 Capability.ConsumableMonitoring,
-                Capability.ManualControl,
                 Capability.HighResolutionManualControl,
-                Capability.TotalStatistics,
-                Capability.Duststreaming
+                Capability.TotalStatistics
             ],
             type: "anyof"
         }
@@ -121,8 +117,8 @@ const menuTree: Array<MenuEntry | MenuSubEntry | MenuSubheader> = [
         menuIcon: SettingsRemoteIcon,
         menuText: "Manual control",
         requiredCapabilities: {
-            capabilities: [Capability.ManualControl, Capability.HighResolutionManualControl],
-            type: "anyof"
+            capabilities: [Capability.HighResolutionManualControl],
+            type: "allof"
         }
     },
     {
@@ -148,17 +144,6 @@ const menuTree: Array<MenuEntry | MenuSubEntry | MenuSubheader> = [
         }
     },
     {
-        kind: "MenuEntry",
-        route: "/robot/camera",
-        title: "Camera",
-        menuIcon: CameraIcon,
-        menuText: "Camera",
-        requiredCapabilities: {
-            capabilities: [Capability.Duststreaming],
-            type: "allof"
-        }
-    },
-    {
         kind: "Subheader",
         title: "Options"
     },
@@ -171,14 +156,12 @@ const menuTree: Array<MenuEntry | MenuSubEntry | MenuSubheader> = [
         requiredCapabilities: {
             capabilities: [
                 Capability.PersistentMapControl,
-                Capability.MappingPass,
                 Capability.MapReset,
 
                 Capability.MapSegmentEdit,
                 Capability.MapSegmentRename,
 
-                Capability.CombinedVirtualRestrictions,
-                Capability.MapAnnotations
+                Capability.CombinedVirtualRestrictions
             ],
             type: "anyof"
         }
@@ -203,20 +186,8 @@ const menuTree: Array<MenuEntry | MenuSubEntry | MenuSubheader> = [
     },
     {
         kind: "MenuSubEntry",
-        route: "/options/map_management/annotations",
-        title: "Map Annotations",
-        parentRoute: "/options/map_management"
-    },
-    {
-        kind: "MenuSubEntry",
         route: "/options/map_management/robot_coverage",
         title: "Robot Coverage Map",
-        parentRoute: "/options/map_management"
-    },
-    {
-        kind: "MenuSubEntry",
-        route: "/options/map_management/spectator",
-        title: "Spectator Map",
         parentRoute: "/options/map_management"
     },
     {
@@ -322,13 +293,6 @@ const menuTree: Array<MenuEntry | MenuSubEntry | MenuSubheader> = [
     },
     {
         kind: "MenuEntry",
-        route: "/valetudo/ai",
-        title: "AI Assistant",
-        menuIcon: AiIcon,
-        menuText: "AI Assistant"
-    },
-    {
-        kind: "MenuEntry",
         route: "/valetudo/help",
         title: "General Help",
         menuIcon: HelpIcon,
@@ -350,15 +314,6 @@ const ValetudoAppBar: React.FunctionComponent<{ paletteMode: PaletteMode, setPal
     const [drawerOpen, setDrawerOpen] = React.useState<boolean>(false);
     const currentLocation = useLocation()?.pathname;
     const robotCapabilities = useCapabilitiesSupported(...Object.values(Capability));
-
-    const duststreamingSupported = robotCapabilities[
-        Object.values(Capability).indexOf(Capability.Duststreaming)
-    ];
-
-    const {data: duststreamingConfiguration} = useDuststreamingConfigurationQuery({
-        enabled: duststreamingSupported
-    });
-    const duststreamingEnabled = duststreamingConfiguration?.enabled === true;
 
     //@ts-ignore
     const currentMenuEntry = menuTree.find(element => element.route === currentLocation) ?? menuTree[0];
@@ -420,15 +375,6 @@ const ValetudoAppBar: React.FunctionComponent<{ paletteMode: PaletteMode, setPal
             return true;
         };
 
-        const menuEntryIsVisible = (entry: MenuEntry): boolean => {
-            // This breaks with the menu generation logic and should likely be refactored if it ever gains siblings
-            if (entry.route === "/robot/camera" && !duststreamingEnabled) {
-                return false;
-            }
-
-            return hasRequiredCapability(entry);
-        };
-
         return (
             <Box
                 sx={{width: 250}}
@@ -458,7 +404,7 @@ const ValetudoAppBar: React.FunctionComponent<{ paletteMode: PaletteMode, setPal
                                 const groupEndIdx = nextSubheaderIdx === -1 ? drawerMenuTree.length : nextSubheaderIdx;
 
                                 const hasVisibleGroupEntries = drawerMenuTree.slice(idx + 1, groupEndIdx).some(other => {
-                                    return other.kind === "MenuEntry" && menuEntryIsVisible(other);
+                                    return other.kind === "MenuEntry" && hasRequiredCapability(other);
                                 });
 
                                 if (!hasVisibleGroupEntries) {
@@ -481,7 +427,7 @@ const ValetudoAppBar: React.FunctionComponent<{ paletteMode: PaletteMode, setPal
                             }
 
                             case "MenuEntry": {
-                                if (!menuEntryIsVisible(value)) {
+                                if (!hasRequiredCapability(value)) {
                                     return null;
                                 }
 
@@ -588,7 +534,7 @@ const ValetudoAppBar: React.FunctionComponent<{ paletteMode: PaletteMode, setPal
                 </List>
             </Box>
         );
-    }, [currentLocation, paletteMode, setPaletteMode, robotCapabilities, duststreamingEnabled]);
+    }, [currentLocation, paletteMode, setPaletteMode, robotCapabilities]);
 
     const toolbarContent = React.useMemo(() => {
         switch (currentMenuEntry.kind) {

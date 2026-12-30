@@ -104,8 +104,7 @@ class ValetudoMap extends SerializableEntity { //TODO: Current, Historic, Etc.
 
                 return new ValetudoMapSegment({
                     id: id,
-                    name: e.metaData.name,
-                    material: e.metaData.material
+                    name: e.metaData.name
                 });
             });
     }

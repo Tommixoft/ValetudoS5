@@ -12,9 +12,7 @@
               "type": {
                 "type": "string",
                 "enum": [
-                  "fan_speed",
-                  "water_grade",
-                  "operation_mode"
+                  "fan_speed"
                 ]
               },
               "value": {
@@ -27,12 +25,7 @@
                   "high",
                   "max",
                   "turbo",
-                  "custom",
-                  
-                  "vacuum",
-                  "mop",
-                  "vacuum_and_mop",
-                  "vacuum_then_mop"
+                  "custom"
                 ]
               },
               "customValue": {

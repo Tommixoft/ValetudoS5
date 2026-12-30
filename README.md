@@ -16,7 +16,7 @@ It adds:
 - [Updates](#update-you-already-have-valetudos5) from the [releases of this fork](https://github.com/Tommixoft/ValetudoS5/releases) or by uploading a file. The official releases are never installed,
   as they don't have these changes.
 
-All of this **only works on the Roborock S5** (not the S5 Max). On other robots, the settings don't appear, and the releases are only built for the processor of the S5.
+ValetudoS5 **only works on the Roborock S5** (not the S5 Max). Everything that is only needed for other robots has been removed, so it doesn't start on them.
 The version number shows what you are using: `2026.12.0-s5.3` is the third release of ValetudoS5 that is based on Valetudo 2026.12.0.
 
 ### Custom battery levels
@@ -103,8 +103,8 @@ Download one of these from the [latest release](https://github.com/Tommixoft/Val
 
 | File | Size | Use it |
 |---|---|---|
-| `valetudo-armv7` | about 34 MB | if the robot has at least 40 MB of free space |
-| `valetudo-armv7.upx` | about 14 MB | if it has less. It is the same, but compressed |
+| `valetudo-armv7` | about 33 MB | if the robot has at least 40 MB of free space |
+| `valetudo-armv7.upx` | about 13 MB | if it has less. It is the same, but compressed |
 
 Step 1 of the installation shows how much space is free. In the following, `valetudo-armv7` is used.
 
@@ -187,6 +187,9 @@ you will need SSH to restore it, as described above.
 GitHub builds and publishes a new release by itself whenever something other than the documentation changes on the `master` branch.
 It is only published if all checks and tests pass. See [release.yml](.github/workflows/release.yml).
 
+One of them starts the finished file on a simulated S5 and lets it update itself, from GitHub as well as with a file, including a power loss afterwards.
+This way, a version that doesn't start or can't be updated is never published.
+
 ### Building it yourself
 
 This requires [Node.js](https://nodejs.org/) 22 and Git.
@@ -200,6 +203,13 @@ npm run upx
 ```
 
 This creates `build/armv7/valetudo` and the compressed `build/armv7/valetudo.upx`. Their version ends with `-s5.dev`.
+
+To test if they start and can update themselves, which requires [Docker](https://www.docker.com/) and takes about three minutes:
+
+```sh
+npm run build_release_manifest
+npm run test_updater
+```
 
 ## About Valetudo
 

@@ -27,7 +27,6 @@ class MapLayer extends SerializableEntity {
      * @param {string} [options.metaData.segmentId]
      * @param {string} [options.metaData.name]
      * @param {boolean} [options.metaData.active]
-     * @param {MapLayerMaterial} [options.metaData.material]
      */
     constructor(options) {
         super(options);
@@ -196,22 +195,6 @@ MapLayer.TYPE = Object.freeze({
     FLOOR: "floor",
     WALL: "wall",
     SEGMENT: "segment"
-});
-
-/**
- *  @typedef {string} MapLayerMaterial
- *  @enum {string}
- *
- */
-MapLayer.MATERIAL = Object.freeze({
-    GENERIC: "generic",
-    TILE: "tile",
-    WOOD: "wood",
-    WOOD_HORIZONTAL: "wood_horizontal",
-    WOOD_VERTICAL: "wood_vertical",
-    CARPET: "carpet",
-    CARPET_LOW: "carpet_low",
-    CARPET_HIGH: "carpet_high"
 });
 
 module.exports = MapLayer;

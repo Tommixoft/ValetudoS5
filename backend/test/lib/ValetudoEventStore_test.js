@@ -1,9 +1,11 @@
 const assert = require("node:assert");
 const { describe, it } = require("node:test");
 
+const ValetudoEventHandlerFactory = require("../../lib/valetudo_events/ValetudoEventHandlerFactory");
 const ValetudoEventStore = require("../../lib/ValetudoEventStore");
 const {
     DustBinFullValetudoEvent,
+    PendingMapChangeValetudoEvent,
     ValetudoRuntimeErrorValetudoEvent,
     ConsumableDepletedValetudoEvent
 } = require("../../lib/valetudo_events/events");
@@ -87,5 +89,16 @@ describe("ValetudoEventStore", () => {
             assert.ok(rehydratedEvents[0] instanceof DustBinFullValetudoEvent);
             assert.strictEqual(rehydratedEvents[0].id, "good_evt");
         });
+    });
+
+    // The S5 reports pending map changes but offers no command to accept or reject them
+    it("allows dismissing a pending map change", async () => {
+        const store = new ValetudoEventStore({});
+        store.setEventHandlerFactory(new ValetudoEventHandlerFactory({robot: undefined}));
+        store.raise(new PendingMapChangeValetudoEvent({}));
+
+        await store.interact(store.getById("pending_map_change"), "ok");
+
+        assert.strictEqual(store.getById("pending_map_change").processed, true);
     });
 });

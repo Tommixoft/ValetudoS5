@@ -16,11 +16,7 @@ pages before continuing with this guide.
 
 ## Choosing a robot
 
-First, you'll need to acquire a supported robot. There are many ways to do that, but usually they involve you paying money.
-To not waste all that hard-earned money, please make sure to thoroughly read the [buying supported robots](/pages/general/buying-supported-robots/)
-docs page.
-
-Please refrain from buying any random robot just to then ask how we can make Valetudo on that thing happen.
+ValetudoS5 only works on the [Roborock S5](/pages/general/supported-robots/).
 
 ## Installing Valetudo
 
@@ -34,11 +30,9 @@ However, for your convenience, here are some common things to ask/check:
 - Does it pick up dirt?
 - Does it navigate somewhat properly?
 - Does it dock and charge successfully on its own?
-- Does it auto-empty? (if applicable)
-- Does it clean the mops? (if applicable)
 
 If everything seems to be working fine with no unexpected error messages, weird behaviour or things catching fire, you can
-now start following the rooting instructions for your [supported robot](/pages/general/supported-robots/).
+now start following the [rooting instructions](/pages/installation/roborock/).
 
 ## Joining Wifi
 

@@ -24,16 +24,16 @@
                     "properties": {
                       "supportedAttachments": {
                         "type": "array",
-                        "description": "Attachments that are detected and reported by the robot",
+                        "description": "Attachments that are detected and reported by the robot. Always empty for the S5",
                         "items": {
-                          "$ref": "#/components/schemas/AttachmentStateAttributeType"
+                          "type": "string"
                         }
                       },
                       "supportedDockComponents": {
                         "type": "array",
-                        "description": "Dock components that are detected and reported by the robot",
+                        "description": "Dock components that are detected and reported by the robot. Always empty for the S5",
                         "items": {
-                          "$ref": "#/components/schemas/DockComponentStateAttributeType"
+                          "type": "string"
                         }
                       }
                     }
@@ -90,16 +90,7 @@
                     "items": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/AttachmentStateAttribute"
-                        },
-                        {
                           "$ref": "#/components/schemas/BatteryStateAttribute"
-                        },
-                        {
-                          "$ref": "#/components/schemas/DockComponentStateAttribute"
-                        },
-                        {
-                          "$ref": "#/components/schemas/DockStatusStateAttribute"
                         },
                         {
                           "$ref": "#/components/schemas/PresetSelectionStateAttribute"
@@ -137,16 +128,7 @@
                 "items": {
                   "anyOf": [
                     {
-                      "$ref": "#/components/schemas/AttachmentStateAttribute"
-                    },
-                    {
                       "$ref": "#/components/schemas/BatteryStateAttribute"
-                    },
-                    {
-                      "$ref": "#/components/schemas/DockComponentStateAttribute"
-                    },
-                    {
-                      "$ref": "#/components/schemas/DockStatusStateAttribute"
                     },
                     {
                       "$ref": "#/components/schemas/PresetSelectionStateAttribute"

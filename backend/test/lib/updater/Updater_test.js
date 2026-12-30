@@ -201,7 +201,7 @@ describe("Updater", () => {
     it("can be uploaded to via HTTP", async () => {
         const app = express();
         app.use(express.json());
-        app.use("/updater", new UpdaterRouter({config: undefined, updater: updater, validator: (req, res, next) => next()}).getRouter());
+        app.use("/updater", new UpdaterRouter({config: undefined, updater: updater}).getRouter());
         const server = app.listen(0, "127.0.0.1");
         await once(server, "listening");
 
@@ -222,6 +222,63 @@ describe("Updater", () => {
 
             assert.strictEqual((await put(createBinary(ELF_MACHINE_ARM))).status, 200);
             assert.ok(updater.state instanceof States.ValetudoUpdaterApplyPendingState);
+        } finally {
+            server.closeAllConnections();
+            server.close();
+        }
+    });
+
+    // There is no validation in front of the router, so it has to handle everything
+    it("can be controlled via HTTP", async () => {
+        const commands = [];
+        const settings = {updater: {enabled: true, updateProvider: {type: "github"}}};
+        const app = express();
+        app.use(express.json());
+        app.use("/updater", new UpdaterRouter({
+            config: {
+                get: key => settings[key],
+                set: (key, value) => {
+                    settings[key] = value;
+                }
+            },
+            updater: {
+                triggerCheck: force => commands.push(`check ${force}`),
+                triggerDownload: () => commands.push("download"),
+                triggerApply: () => commands.push("apply")
+            }
+        }).getRouter());
+        const server = app.listen(0, "127.0.0.1");
+        await once(server, "listening");
+
+        const put = async (location, body, contentType = "application/json") => {
+            const response = await fetch(`http://127.0.0.1:${server.address().port}${location}`, {
+                method: "PUT",
+                headers: {"Content-Type": contentType},
+                body: body
+            });
+
+            return response.status;
+        };
+
+        try {
+            for (const action of ["check", "download", "apply"]) {
+                assert.strictEqual(await put("/updater", JSON.stringify({action: action})), 200);
+            }
+            assert.strictEqual(await put("/updater", JSON.stringify({action: "check", force: true})), 200);
+            assert.deepStrictEqual(commands.splice(0), ["check false", "download", "apply", "check true"]);
+
+            for (const location of ["/updater", "/updater/config"]) {
+                for (const body of ["{}", "[]", JSON.stringify({action: "unknown", updateProvider: "unknown"}), JSON.stringify({action: ["apply"], updateProvider: ["github"]}), JSON.stringify({action: {toString: 1}, updateProvider: {toString: 1}})]) {
+                    assert.strictEqual(await put(location, body), 400, `${location} ${body}`);
+                }
+                assert.strictEqual(await put(location, undefined), 400);
+                assert.strictEqual(await put(location, JSON.stringify({action: "apply", updateProvider: "github_nightly"}), "text/plain"), 400);
+            }
+            assert.deepStrictEqual(commands, []);
+            assert.strictEqual(settings.updater.updateProvider.type, "github");
+
+            assert.strictEqual(await put("/updater/config", JSON.stringify({updateProvider: "github_nightly"})), 200);
+            assert.strictEqual(settings.updater.updateProvider.type, "github_nightly");
         } finally {
             server.closeAllConnections();
             server.close();

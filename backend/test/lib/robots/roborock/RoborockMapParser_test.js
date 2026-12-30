@@ -1,6 +1,7 @@
 const assert = require("node:assert");
 const fs = require("fs").promises;
 const path = require("path");
+const zlib = require("zlib");
 const { describe, it } = require("node:test");
 
 const RoborockMapParser = require("../../../../lib/robots/roborock/RoborockMapParser");
@@ -77,12 +78,11 @@ describe("RoborockMapParser", () => {
         assertParsedMap(actual, expected);
     });
 
-    it("pre-processes and parses s8 map from firmware 1286 with obstacles correctly", async () => {
-        const data = await fs.readFile(path.join(__dirname, "/res/map/S8_FW1286_with_obstacles.bin"));
-        const expected = JSON.parse(await fs.readFile(path.join(__dirname, "/res/map/S8_FW1286_with_obstacles.json"), { encoding: "utf-8" }));
+    it("pre-processes gzipped maps correctly", async () => {
+        const data = await fs.readFile(path.join(__dirname, "/res/map/S5_FW2020_with_segments.bin"));
 
-        const actual = RoborockMapParser.PARSE(await RoborockMapParser.PREPROCESS(data));
+        const actual = await RoborockMapParser.PREPROCESS(zlib.gzipSync(data));
 
-        assertParsedMap(actual, expected);
+        assert.deepStrictEqual(actual, data);
     });
 });

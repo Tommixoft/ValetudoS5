@@ -53,7 +53,7 @@ const DiscreteSlider = styled(Slider)(({ theme }) => {
 });
 
 export interface PresetSelectionProps {
-    capability: Capability.FanSpeedControl | Capability.WaterUsageControl | Capability.OperationModeControl;
+    capability: Capability.FanSpeedControl;
     label: string;
     icon: React.ReactElement;
 }
@@ -148,7 +148,6 @@ const PresetSelectionControl = (props: PresetSelectionProps): React.ReactElement
                     min={0}
                     max={marks.length - 1}
                     marks={marks}
-                    track={capability !== Capability.OperationModeControl ? "normal" : false}
                 />
             </Box>
         );

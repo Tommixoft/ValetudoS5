@@ -1,24 +1,19 @@
 import {useCapabilitiesSupported} from "../CapabilitiesProvider";
 import {
     Capability,
-    useDuststreamingConfigurationQuery,
     useMapResetMutation,
     usePersistentMapMutation,
     usePersistentMapQuery,
     useRobotMapQuery,
-    useStartMappingPassMutation,
     useValetudoInformationQuery
 } from "../api";
 import {
     Save as PersistentMapControlIcon,
-    Layers as MappingPassIcon,
     LayersClear as MapResetIcon,
     Dashboard as SegmentEditIcon,
     Tune as SegmentCleaningSettingsIcon,
     Crop as CleanupCoverageIcon,
     Download as ValetudoMapDownloadIcon,
-    EditNote as MapAnnotationsIcon,
-    Videocam as SpectatorIcon,
 } from "@mui/icons-material";
 import React from "react";
 import ConfirmationDialog from "../components/ConfirmationDialog";
@@ -32,25 +27,6 @@ import PaperContainer from "../components/PaperContainer";
 import {MapUtilitiesHelp} from "./res/MapUtilitiesHelp";
 import {VirtualRestrictionsIcon} from "../components/CustomIcons";
 
-
-export const MappingPassButtonItem = (): React.ReactElement => {
-    const {mutate: startMappingPass, isPending: mappingPassStarting} = useStartMappingPassMutation();
-
-    return (
-        <ButtonListMenuItem
-            primaryLabel="Mapping Pass"
-            secondaryLabel="Create a new map"
-            icon={<MappingPassIcon/>}
-            buttonLabel="Go"
-            confirmationDialog={{
-                title: "Start mapping pass?",
-                body: "Do you really want to start a mapping pass?"
-            }}
-            action={startMappingPass}
-            actionLoading={mappingPassStarting}
-        />
-    );
-};
 
 const MapResetButtonItem = (): React.ReactElement => {
     const {mutate: resetMap, isPending: mapResetting} = useMapResetMutation();
@@ -164,56 +140,36 @@ const ValetudoMapDataExportButtonItem = (): React.ReactElement => {
 const MapManagement = (): React.ReactElement => {
     const [
         persistentMapControlCapabilitySupported,
-        mappingPassCapabilitySupported,
         mapResetCapabilitySupported,
 
         mapSegmentEditCapabilitySupported,
         mapSegmentRenameCapabilitySupported,
 
         combinedVirtualRestrictionsCapabilitySupported,
-        mapAnnotationsCapabilitySupported,
-
-        duststreamingCapabilitySupported,
 
         segmentCleaningSettingsCapabilitySupported
     ] = useCapabilitiesSupported(
         Capability.PersistentMapControl,
-        Capability.MappingPass,
         Capability.MapReset,
 
         Capability.MapSegmentEdit,
         Capability.MapSegmentRename,
 
         Capability.CombinedVirtualRestrictions,
-        Capability.MapAnnotations,
-
-        Capability.Duststreaming,
 
         Capability.MapSegmentCleaningSettings
     );
-
-    const {data: duststreamingConfiguration} = useDuststreamingConfigurationQuery({
-        enabled: duststreamingCapabilitySupported
-    });
-    const duststreamingEnabled = duststreamingConfiguration?.enabled === true;
 
     const robotManagedListItems = React.useMemo(() => {
         const items = [];
 
         if (
             persistentMapControlCapabilitySupported ||
-            mappingPassCapabilitySupported ||
             mapResetCapabilitySupported
         ) {
             if (persistentMapControlCapabilitySupported) {
                 items.push(
                     <PersistentMapSwitchListItem key="persistentMapSwitch"/>
-                );
-            }
-
-            if (mappingPassCapabilitySupported) {
-                items.push(
-                    <MappingPassButtonItem key="mappingPass"/>
                 );
             }
 
@@ -268,58 +224,29 @@ const MapManagement = (): React.ReactElement => {
             );
         }
 
-        if (mapAnnotationsCapabilitySupported) {
-            items.push(
-                <LinkListMenuItem
-                    key="mapAnnotationsManagement"
-                    url="/options/map_management/annotations"
-                    primaryLabel="Map Annotation Management"
-                    secondaryLabel="Create, modify and delete various other map stuff"
-                    icon={<MapAnnotationsIcon/>}
-                />
-            );
-        }
-
         return items;
     }, [
         persistentMapControlCapabilitySupported,
-        mappingPassCapabilitySupported,
         mapResetCapabilitySupported,
 
         combinedVirtualRestrictionsCapabilitySupported,
-        mapAnnotationsCapabilitySupported,
         mapSegmentEditCapabilitySupported,
         mapSegmentRenameCapabilitySupported,
         segmentCleaningSettingsCapabilitySupported
     ]);
 
     const utilityMapItems = React.useMemo(() => {
-        const items = [
+        return [
             <LinkListMenuItem
                 key="robotCoverageMap"
                 url="/options/map_management/robot_coverage"
                 primaryLabel="Robot Coverage Map"
                 secondaryLabel="Check the robots coverage"
                 icon={<CleanupCoverageIcon/>}
-            />
+            />,
+            <ValetudoMapDataExportButtonItem key="valetudoMapDataExport" />
         ];
-
-        if (duststreamingCapabilitySupported && duststreamingEnabled) {
-            items.push(
-                <LinkListMenuItem
-                    key="spectatorMap"
-                    url="/options/map_management/spectator"
-                    primaryLabel="Spectator Map"
-                    secondaryLabel="Watch it clean"
-                    icon={<SpectatorIcon/>}
-                />
-            );
-        }
-
-        items.push(<ValetudoMapDataExportButtonItem key="valetudoMapDataExport" />);
-
-        return items;
-    }, [duststreamingCapabilitySupported, duststreamingEnabled]);
+    }, []);
 
     return (
         <PaperContainer>

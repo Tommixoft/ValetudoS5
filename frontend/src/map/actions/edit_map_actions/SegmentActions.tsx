@@ -1,12 +1,8 @@
 import {
     Capability,
-    MapSegmentMaterial,
-    RawMapLayerMaterial,
     StatusState,
     useJoinSegmentsMutation,
-    useMapSegmentMaterialControlPropertiesQuery,
     useRenameSegmentMutation,
-    useSetSegmentMaterialMutation,
     useSplitSegmentMutation
 } from "../../../api";
 import React from "react";
@@ -18,11 +14,7 @@ import {
     DialogContent,
     DialogContentText,
     DialogTitle,
-    FormControl,
-    FormControlLabel,
     Grid2,
-    Radio,
-    RadioGroup,
     TextField,
     Typography
 } from "@mui/material";
@@ -32,33 +24,9 @@ import {PointCoordinates} from "../../utils/types";
 import {
     Clear as ClearIcon,
     ContentCut as SplitIcon,
-    Dashboard as MaterialIcon,
     JoinFull as JoinIcon,
 } from "@mui/icons-material";
 import {AddCuttingLineIcon, RenameIcon} from "../../../components/CustomIcons";
-
-const getMaterialLabel = (material: MapSegmentMaterial): string => {
-    switch (material) {
-        case MapSegmentMaterial.Generic:
-            return "Generic";
-        case MapSegmentMaterial.Tile:
-            return "Tile";
-        case MapSegmentMaterial.Wood:
-            return "Wood";
-        case MapSegmentMaterial.WoodHorizontal:
-            return "Wood (Horizontal)";
-        case MapSegmentMaterial.WoodVertical:
-            return "Wood (Vertical)";
-        case MapSegmentMaterial.Carpet:
-            return "Carpet";
-        case MapSegmentMaterial.CarpetLow:
-            return "Carpet (Low)";
-        case MapSegmentMaterial.CarpetHigh:
-            return "Carpet (High)";
-        default:
-            return material;
-    }
-};
 
 interface SegmentRenameDialogProps {
     open: boolean;
@@ -116,77 +84,10 @@ const SegmentRenameDialog = (props: SegmentRenameDialogProps) => {
     );
 };
 
-interface SegmentMaterialDialogProps {
-    open: boolean;
-    onClose: () => void;
-    name: string;
-    currentMaterial: MapSegmentMaterial;
-    onSubmit: (material: MapSegmentMaterial) => void;
-}
-
-const SegmentMaterialDialog = (props: SegmentMaterialDialogProps) => {
-    const {open, onClose, name, currentMaterial, onSubmit} = props;
-    const [material, setMaterial] = React.useState<MapSegmentMaterial>(currentMaterial);
-
-    const {
-        data: materialProperties,
-        isPending: materialPropertiesPending
-    } = useMapSegmentMaterialControlPropertiesQuery();
-
-    React.useEffect(() => {
-        if (open) {
-            setMaterial(currentMaterial);
-        }
-    }, [open, currentMaterial]);
-
-    const supportedMaterials = materialProperties?.supportedMaterials ?? [];
-
-    return (
-        <Dialog open={open} onClose={onClose} sx={{userSelect: "none"}}>
-            <DialogTitle>Segment Material</DialogTitle>
-            <DialogContent>
-                <DialogContentText style={{marginBottom: "1rem"}}>
-                    What material is the floor of segment &apos;{name}&apos; made of?
-                </DialogContentText>
-                {materialPropertiesPending ? (
-                    <CircularProgress/>
-                ) : (
-                    <FormControl component="fieldset">
-                        <RadioGroup
-                            value={material}
-                            onChange={(e) => setMaterial(e.target.value as MapSegmentMaterial)}
-                        >
-                            {supportedMaterials.map((material) => (
-                                <FormControlLabel
-                                    key={material}
-                                    value={material}
-                                    control={<Radio/>}
-                                    label={getMaterialLabel(material)}
-                                />
-                            ))}
-                        </RadioGroup>
-                    </FormControl>
-                )}
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
-                <Button
-                    onClick={() => {
-                        onSubmit(material);
-                    }}
-                >
-                    Save
-                </Button>
-            </DialogActions>
-        </Dialog>
-    );
-};
-
 interface SegmentActionsProperties {
     robotStatus: StatusState,
     selectedSegmentIds: string[];
     segmentNames: Record<string, string>;
-    segmentMaterials: Record<string, RawMapLayerMaterial>;
     cuttingLine: CuttingLineClientStructure | undefined,
 
     convertPixelCoordinatesToCMSpace(coordinates: PointCoordinates): PointCoordinates
@@ -194,7 +95,6 @@ interface SegmentActionsProperties {
     supportedCapabilities: {
         [Capability.MapSegmentEdit]: boolean,
         [Capability.MapSegmentRename]: boolean,
-        [Capability.MapSegmentMaterialControl]: boolean,
     }
 
     onAddCuttingLine(): void,
@@ -208,7 +108,6 @@ const SegmentActions = (
     const {
         selectedSegmentIds,
         segmentNames,
-        segmentMaterials,
         cuttingLine,
         convertPixelCoordinatesToCMSpace,
         supportedCapabilities,
@@ -217,7 +116,6 @@ const SegmentActions = (
     } = props;
 
     const [renameDialogOpen, setRenameDialogOpen] = React.useState(false);
-    const [materialDialogOpen, setMaterialDialogOpen] = React.useState(false);
 
     const {
         mutate: joinSegments,
@@ -235,12 +133,6 @@ const SegmentActions = (
         mutate: renameSegment,
         isPending: renameSegmentExecuting
     } = useRenameSegmentMutation({
-        onSuccess: onClear,
-    });
-    const {
-        mutate: setSegmentMaterial,
-        isPending: setSegmentMaterialExecuting
-    } = useSetSegmentMaterialMutation({
         onSuccess: onClear,
     });
 
@@ -285,18 +177,6 @@ const SegmentActions = (
             name: name
         });
     }, [canEdit, renameSegment, selectedSegmentIds]);
-
-    const handleSetMaterial = React.useCallback((material: MapSegmentMaterial) => {
-        if (!canEdit || selectedSegmentIds.length !== 1) {
-            return;
-        }
-        setMaterialDialogOpen(false);
-        setSegmentMaterial({
-            segment_id: selectedSegmentIds[0],
-            material: material
-        });
-    }, [canEdit, setSegmentMaterial, selectedSegmentIds]);
-
 
     return (
         <Grid2 container spacing={1} direction="row-reverse" flexWrap="wrap-reverse">
@@ -378,33 +258,6 @@ const SegmentActions = (
                 </Grid2>
             }
             {
-                supportedCapabilities[Capability.MapSegmentMaterialControl] &&
-                selectedSegmentIds.length === 1 &&
-                cuttingLine === undefined &&
-
-                <Grid2>
-                    <ActionButton
-                        disabled={setSegmentMaterialExecuting || !canEdit}
-                        color="inherit"
-                        size="medium"
-                        variant="extended"
-                        onClick={() => {
-                            setMaterialDialogOpen(true);
-                        }}
-                    >
-                        <MaterialIcon style={{marginRight: "0.25rem", marginLeft: "-0.25rem"}}/>
-                        Material
-                        {setSegmentMaterialExecuting && (
-                            <CircularProgress
-                                color="inherit"
-                                size={18}
-                                style={{marginLeft: 10}}
-                            />
-                        )}
-                    </ActionButton>
-                </Grid2>
-            }
-            {
                 supportedCapabilities[Capability.MapSegmentEdit] &&
                 selectedSegmentIds.length === 1 &&
                 cuttingLine === undefined &&
@@ -465,17 +318,6 @@ const SegmentActions = (
                     onClose={() => setRenameDialogOpen(false)}
                     currentName={segmentNames[selectedSegmentIds[0]] ?? selectedSegmentIds[0]}
                     onRename={handleRename}
-                />
-            }
-
-            {
-                supportedCapabilities[Capability.MapSegmentMaterialControl] && selectedSegmentIds.length === 1 &&
-                <SegmentMaterialDialog
-                    open={materialDialogOpen}
-                    onClose={() => setMaterialDialogOpen(false)}
-                    name={segmentNames[selectedSegmentIds[0]] ?? selectedSegmentIds[0]}
-                    currentMaterial={segmentMaterials[selectedSegmentIds[0]] as unknown as MapSegmentMaterial ?? MapSegmentMaterial.Generic}
-                    onSubmit={handleSetMaterial}
                 />
             }
         </Grid2>

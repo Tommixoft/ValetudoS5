@@ -9,11 +9,9 @@ If you're using Valetudo 2021.11.0 or later, you should be able to use its integ
 
 Below are manual upgrading instructions for older versions:
 
-## Upgrading Roborock Vacuums
+## Upgrading the S5
 
-### S5, V1 and S6
-
-If you're using an S5 or V1, the recommended way to upgrade Valetudo is to flash a new image. This requires you to have SSH access to the robot.
+The recommended way to upgrade Valetudo is to flash a new image. This requires you to have SSH access to the robot.
 
 1. Build a new patched firmware Installer package for your model of robot using <a href="https://fab.valetudo.cloud" rel="noopener" target="_blank">the Dustfab</a>.
 2. Login to your robot via SSH.
@@ -45,14 +43,3 @@ You can also stop the Valetudo service by running `/etc/init/S11valetudo stop`, 
 Just make sure that you try a full reflash **if you encounter any issues such as "No Map Data" or disappearing settings**.
 
 If you don't have ssh available, you will need to do a full factory reset to re-enable OTA updates on supported robots, and then follow the initial installation procedure.
-
-
-## Upgrading Dreame vacuums
-
-1. SSH into the vacuum and kill valetudo: `killall valetudo`
-2. Replace the old Valetudo binary in `/data/valetudo` with the new one
-   - `wget https://github.com/Hypfer/Valetudo/releases/latest/download/valetudo-{armv7,armv7-lowmem,aarch64} -O /data/valetudo`
-   - Make sure to use the correct binary as documented in the [supported robots](/pages/general/supported-robots/) section
-   - If you get a "Text file busy" error, it means Valetudo is still running. Try to kill it again.
-   - If the issue still occurs, delete the old binary before uploading the new one
-3. Reboot your vacuum: `reboot`

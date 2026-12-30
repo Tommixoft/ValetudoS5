@@ -1,5 +1,5 @@
 import React, { FunctionComponent } from "react";
-import { Button, ButtonGroup, Stack, styled, Typography } from "@mui/material";
+import { Button, Stack, styled, Typography } from "@mui/material";
 import { ConsumableSubType, ConsumableType, ValetudoEvent, ValetudoEventInteraction } from "../api";
 import {format8601Ish, formatRelative, getConsumableName} from "../utils";
 
@@ -96,47 +96,6 @@ const ErrorEventControl: FunctionComponent<ValetudoEventRenderProps> =
         );
     };
 
-const PendingMapChangeEventControl: FunctionComponent<ValetudoEventRenderProps> =
-    ({event, interact}) => {
-        const color = event.processed ? "textSecondary" : "textPrimary";
-        const textStyle = event.processed ? {textDecoration: "line-through"} : {};
-
-        return (
-            <EventRow>
-                <Stack>
-                    <EventTimestamp timestamp={event.timestamp}/>
-                    <Typography color={color} style={textStyle} sx={{mr: 1}}>
-                        A map change is pending. Do you want to accept the new map?
-                    </Typography>
-                </Stack>
-                <ButtonGroup size="small" variant="contained" color="success">
-                    <Button
-                        disabled={event.processed}
-                        onClick={() => {
-                            interact({
-                                interaction: "yes"
-                            });
-                        }}
-                        color="success"
-                    >
-                        Yes
-                    </Button>
-                    <Button
-                        disabled={event.processed}
-                        onClick={() => {
-                            interact({
-                                interaction: "no"
-                            });
-                        }}
-                        color="error"
-                    >
-                        No
-                    </Button>
-                </ButtonGroup>
-            </EventRow>
-        );
-    };
-
 const CreateDismissableEventControl = (message: string) : FunctionComponent<ValetudoEventRenderProps> => {
     return function DismissableEventControl({event, interact}) {
         const color = event.processed ? "textSecondary" : "textPrimary";
@@ -167,36 +126,6 @@ const CreateDismissableEventControl = (message: string) : FunctionComponent<Vale
         );
     };
 };
-
-const MissingResourceEventControl: FunctionComponent<ValetudoEventRenderProps> =
-    ({event, interact}) => {
-        const color = event.processed ? "textSecondary" : "textPrimary";
-        const textStyle = event.processed ? {textDecoration: "line-through"} : {};
-
-        return (
-            <EventRow>
-                <Stack>
-                    <EventTimestamp timestamp={event.timestamp}/>
-                    <Typography color={color} style={textStyle} sx={{mr: 1}}>
-                        {event.message!}
-                    </Typography>
-                </Stack>
-                <Button
-                    size="small"
-                    variant={"contained"}
-                    disabled={event.processed}
-                    onClick={() => {
-                        interact({
-                            interaction: "ok"
-                        });
-                    }}
-                    color="warning"
-                >
-                    Dismiss
-                </Button>
-            </EventRow>
-        );
-    };
 
 const ValetudoUpdatedEventControl: FunctionComponent<ValetudoEventRenderProps> =
     ({event, interact}) => {
@@ -271,10 +200,8 @@ const UnknownEventControl: FunctionComponent<ValetudoEventRenderProps> =
 export const eventControls: Record<string, React.ComponentType<ValetudoEventRenderProps>> = {
     ConsumableDepletedValetudoEvent: ConsumableDepletedEventControl,
     ErrorStateValetudoEvent: ErrorEventControl,
-    PendingMapChangeValetudoEvent: PendingMapChangeEventControl,
+    PendingMapChangeValetudoEvent: CreateDismissableEventControl("The robot reported a pending map change."),
     DustBinFullValetudoEvent: CreateDismissableEventControl("The dust bin is full. Please empty it."),
-    MopAttachmentReminderValetudoEvent: CreateDismissableEventControl("The mop is still attached to the robot."),
-    MissingResourceValetudoEvent: MissingResourceEventControl,
     ValetudoUpdatedValetudoEvent: ValetudoUpdatedEventControl,
     ValetudoRuntimeErrorValetudoEvent: ValetudoRuntimeErrorEventControl,
     Default: UnknownEventControl,

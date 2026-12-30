@@ -1,4 +1,3 @@
-const Logger = require("../../Logger");
 const mapEntities = require("../../entities/map");
 const zlib = require("zlib");
 
@@ -23,15 +22,6 @@ const BlockTypes = {
     "VIRTUAL_WALLS": 10,
     "CURRENTLY_CLEANED_SEGMENTS": 11,
     "NO_MOP_AREAS": 12,
-    "OBSTACLES": 15,
-    "NO_VAC_AREAS": 23, // The opposite of a no mop area? Why would you need that?
-    "SEGMENT_MATERIALS": 24,
-    "ENEMIES": 27, // Locations of other vacuum robots detected by the AI camera (yes, really.)
-    "DOOR_SILL_NO_GO_AREAS": 28, // ??
-    "STUCK_POINTS": 29, // Seems to mark a spot where the robot gets stuck repeatedly as a hint to the user to create a no-go area
-    "CLIFF_NO_GO_AREAS": 30, // ???
-    "SMART_DOOR_SILL_NO_GO_AREAS": 31, // ????
-    "SEGMENT_MATERIAL_DIRECTIONS": 32,
     "DIGEST": 1024
 };
 
@@ -150,12 +140,6 @@ class RoborockMapParser {
                 return this.PARSE_STRUCTURES_BLOCK(block, true);
             case BlockTypes.CURRENTLY_CLEANED_SEGMENTS:
                 return this.PARSE_SEGMENTS_BLOCK(block);
-            case BlockTypes.OBSTACLES:
-                return this.PARSE_OBSTACLES_BLOCK(block);
-            case BlockTypes.SEGMENT_MATERIALS:
-                return this.PARSE_SEGMENT_MATERIALS_BLOCK(block);
-            case BlockTypes.SEGMENT_MATERIAL_DIRECTIONS:
-                return this.PARSE_SEGMENT_MATERIAL_DIRECTIONS_BLOCK(block);
         }
     }
 
@@ -356,84 +340,6 @@ class RoborockMapParser {
     }
 
     /**
-     * @param {Block} block
-     */
-    static PARSE_OBSTACLES_BLOCK(block) {
-        const obstacleCount = block.view.readUInt32LE(8);
-        const obstacles = [];
-
-        if (obstacleCount > 0) {
-            const obstacleSize = block.data_length/obstacleCount;
-
-            for (let i = 0; i < block.data_length; i = i + obstacleSize) {
-                const obstacle = {
-                    position: [
-                        block.view.readUInt16LE(block.header_length + i),
-                        block.view.readUInt16LE(block.header_length + i + 2)
-                    ],
-                    type: block.view.readUInt16LE(block.header_length + i + 4),
-                    confidence: block.view.readUInt16LE(block.header_length + i + 6)
-                };
-
-                obstacles.push({
-                    position: obstacle.position,
-                    type: OBSTACLE_TYPES[obstacle.type] ?? `Unknown ID ${obstacle.type}`,
-                    confidence: `${Math.round(obstacle.confidence/100)}%`
-                });
-            }
-
-            return obstacles;
-        } else {
-            return undefined;
-        }
-    }
-
-    /**
-     * @param {Block} block
-     */
-    static PARSE_SEGMENT_MATERIALS_BLOCK(block) {
-        const segmentMaterials = {};
-
-        for (let i = 0; i < block.data_length; i++) {
-            const materialId = block.view.readUInt8(block.header_length + i);
-
-            let material;
-            switch (materialId) {
-                case 0:
-                    material = mapEntities.MapLayer.MATERIAL.GENERIC;
-                    break;
-                case 3:
-                    material = mapEntities.MapLayer.MATERIAL.WOOD;
-                    break;
-                case 4:
-                    material = mapEntities.MapLayer.MATERIAL.TILE;
-                    break;
-                default:
-                    Logger.warn("Unhandled segment material", materialId);
-            }
-
-            segmentMaterials[i] = material;
-        }
-
-        return segmentMaterials;
-    }
-
-    /**
-     * @param {Block} block
-     */
-    static PARSE_SEGMENT_MATERIAL_DIRECTIONS_BLOCK(block) {
-        const segmentMaterialDirections = {};
-
-        for (let i = 0; i < block.data_length; i = i + 3) {
-            const segmentId = block.view.readUInt8(block.header_length + i);
-
-            segmentMaterialDirections[segmentId] = block.view.readUInt16LE(block.header_length + i + 1);
-        }
-
-        return segmentMaterialDirections;
-    }
-
-    /**
      *
      * @param {object} metaData
      * @param {object} blocks
@@ -475,24 +381,6 @@ class RoborockMapParser {
 
                 if (blocks[BlockTypes.CURRENTLY_CLEANED_SEGMENTS]) {
                     metaData.active = blocks[BlockTypes.CURRENTLY_CLEANED_SEGMENTS].includes(segmentId);
-                }
-                if (blocks[BlockTypes.SEGMENT_MATERIALS]) {
-                    let material = blocks[BlockTypes.SEGMENT_MATERIALS][segmentId];
-
-                    if (
-                        material === mapEntities.MapLayer.MATERIAL.WOOD &&
-                        blocks[BlockTypes.SEGMENT_MATERIAL_DIRECTIONS]?.[segmentId] !== undefined
-                    ) {
-                        const direction = blocks[BlockTypes.SEGMENT_MATERIAL_DIRECTIONS][segmentId];
-
-                        if (direction === 0) {
-                            material = mapEntities.MapLayer.MATERIAL.WOOD_HORIZONTAL;
-                        } else if (direction === 90) {
-                            material = mapEntities.MapLayer.MATERIAL.WOOD_VERTICAL;
-                        }
-                    }
-
-                    metaData.material = material;
                 }
 
                 layers.push(new mapEntities.MapLayer({
@@ -623,19 +511,6 @@ class RoborockMapParser {
                 });
             }
 
-            if (blocks[BlockTypes.OBSTACLES]) {
-                blocks[BlockTypes.OBSTACLES].forEach(obstacle => {
-                    entities.push(new mapEntities.PointMapEntity({
-                        points: TransformRoborockCoordinateArraysToValetudoCoordinateArrays(obstacle.position),
-                        type: mapEntities.PointMapEntity.TYPE.OBSTACLE,
-                        metaData: {
-                            label: `${obstacle.type} (${obstacle.confidence})`
-                        }
-                    }));
-                });
-
-            }
-
             return new mapEntities.ValetudoMap({
                 metaData: {
                     vendorMapId: metaData.map_index
@@ -663,28 +538,6 @@ function TransformRoborockCoordinateArraysToValetudoCoordinateArrays(points) {
         }
     });
 }
-
-const OBSTACLE_TYPES = {
-    "0": "Cable",
-    "1": "Feces",
-    "2": "Shoe",
-    "3": "Pedestal",
-    "4": "Pedestal",
-    "5": "Power Strip",
-    "9": "Bathroom Scale",
-    "10": "Fabric",
-    "18": "Obstacle",
-    "25": "Dustpan",
-    "26": "Furniture",
-    "27": "Furniture",
-    "34": "Fabric",
-    "42": "Obstacle",
-    "48": "Cable",
-    "49": "Cat",
-    "50": "Dog",
-    "51": "Fabric"
-};
-
 
 RoborockMapParser.DIMENSION_PIXELS = 1024;
 RoborockMapParser.DIMENSION_MM = 50 * 1024;

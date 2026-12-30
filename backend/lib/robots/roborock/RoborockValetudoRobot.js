@@ -1,7 +1,6 @@
 const capabilities = require("./capabilities");
 const fs = require("fs");
 const Logger = require("../../Logger");
-const RoborockConst = require("./RoborockConst");
 const RoborockMapParser = require("./RoborockMapParser");
 
 const DustBinFullValetudoEvent = require("../../valetudo_events/events/DustBinFullValetudoEvent");
@@ -25,16 +24,12 @@ class RoborockValetudoRobot extends MiioValetudoRobot {
      * @param {import("../../Configuration")} options.config
      * @param {import("../../ValetudoEventStore")} options.valetudoEventStore
      * @param {object} options.fanSpeeds
-     * @param {object} [options.waterGrades]
-     * @param {import("./RoborockConst").DOCK_TYPE} [options.dockType]
      */
     constructor(options) {
         super(options);
 
         this.mapPollMiioCommand = MAP_POLL_COMMANDS.GetFreshMap;
         this.fanSpeeds = options.fanSpeeds;
-        this.waterGrades = options.waterGrades ?? {};
-        this.dockType = options.dockType ?? RoborockConst.DOCK_TYPE.CHARGING;
 
         this.registerCapability(new capabilities.RoborockFanSpeedControlCapability({
             robot: this,
@@ -43,12 +38,8 @@ class RoborockValetudoRobot extends MiioValetudoRobot {
             })
         }));
 
-        this.registerCapability(new capabilities.RoborockConsumableMonitoringCapability({
-            robot: this,
-            dockType: this.dockType
-        }));
-
         [
+            capabilities.RoborockConsumableMonitoringCapability,
             capabilities.RoborockBasicControlCapability,
             capabilities.RoborockZoneCleaningCapability,
             capabilities.RoborockGoToLocationCapability,
@@ -72,12 +63,6 @@ class RoborockValetudoRobot extends MiioValetudoRobot {
             this.registerCapability(new LinuxWifiScanCapability({
                 robot: this,
                 networkInterface: "wlan0"
-            }));
-        }
-
-        if (this.dockType === RoborockConst.DOCK_TYPE.ULTRA) {
-            this.state.upsertFirstMatchingAttribute(new entities.state.attributes.DockStatusStateAttribute({
-                value: entities.state.attributes.DockStatusStateAttribute.VALUE.IDLE
             }));
         }
     }
@@ -238,28 +223,9 @@ class RoborockValetudoRobot extends MiioValetudoRobot {
     }
 
 
-    //TODO: viomi repolls the map on status change to quick poll states. We probably should do the same
+    //TODO: We probably should repoll the map on status change to quick poll states
     parseAndUpdateState(data) {
-        const supportedAttachments = this.getModelDetails().supportedAttachments;
         let newStateAttr;
-
-        if (this.dockType === RoborockConst.DOCK_TYPE.ULTRA) {
-            if (data["state"] !== undefined) {
-                switch (data["state"]) {
-                    case 23:
-                    case 25:
-                    case 26:
-                        this.state.upsertFirstMatchingAttribute(new entities.state.attributes.DockStatusStateAttribute({
-                            value: entities.state.attributes.DockStatusStateAttribute.VALUE.CLEANING
-                        }));
-                        break;
-                    default:
-                        this.state.upsertFirstMatchingAttribute(new entities.state.attributes.DockStatusStateAttribute({
-                            value: entities.state.attributes.DockStatusStateAttribute.VALUE.IDLE
-                        }));
-                }
-            }
-        }
 
         if (data["state"] !== undefined && STATUS_MAP[data["state"]]) {
             let statusValue = STATUS_MAP[data["state"]].value;
@@ -365,29 +331,8 @@ class RoborockValetudoRobot extends MiioValetudoRobot {
              */
 
             this.labStatus = {
-                persistentMapEnabled: !!(data["lab_status"] & 0b00000001),
-                multiMapEnabled: !!(data["lab_status"] & 0b00000010)
+                persistentMapEnabled: !!(data["lab_status"] & 0b00000001)
             };
-        }
-
-        if (
-            data["water_box_status"] !== undefined &&
-            supportedAttachments.includes(stateAttrs.AttachmentStateAttribute.TYPE.WATERTANK)
-        ) {
-            this.state.upsertFirstMatchingAttribute(new stateAttrs.AttachmentStateAttribute({
-                type: stateAttrs.AttachmentStateAttribute.TYPE.WATERTANK,
-                attached: data["water_box_status"] === 1
-            }));
-        }
-
-        if (
-            data["water_box_carriage_status"] !== undefined &&
-            supportedAttachments.includes(stateAttrs.AttachmentStateAttribute.TYPE.MOP)
-        ) {
-            this.state.upsertFirstMatchingAttribute(new stateAttrs.AttachmentStateAttribute({
-                type: stateAttrs.AttachmentStateAttribute.TYPE.MOP,
-                attached: data["water_box_carriage_status"] === 1
-            }));
         }
 
         //data["dnd_enabled"]
@@ -406,39 +351,6 @@ class RoborockValetudoRobot extends MiioValetudoRobot {
                 value: matchingFanSpeed,
                 customValue: matchingFanSpeed === stateAttrs.PresetSelectionStateAttribute.INTENSITY.CUSTOM ? data["fan_power"] : undefined
             }));
-        }
-
-        if (data["water_box_mode"] !== undefined) {
-            let matchingWaterGrade = Object.keys(this.waterGrades).find(key => {
-                return this.waterGrades[key] === data["water_box_mode"];
-            });
-            if (!matchingWaterGrade) {
-                matchingWaterGrade = stateAttrs.PresetSelectionStateAttribute.INTENSITY.CUSTOM;
-            }
-
-            this.state.upsertFirstMatchingAttribute(new stateAttrs.PresetSelectionStateAttribute({
-                type: stateAttrs.PresetSelectionStateAttribute.TYPE.WATER_GRADE,
-                value: matchingWaterGrade,
-                customValue: matchingWaterGrade === stateAttrs.PresetSelectionStateAttribute.INTENSITY.CUSTOM ? data["water_box_mode"] : undefined
-            }));
-        }
-
-        if (data["map_status"] !== undefined) {
-            /*
-                map_status is a byte that consists of
-
-                IIIIIISM
-
-                I being all part of the current mapId 0-63
-                S being a "segment present" flag
-                M being a "map present" flag
-             */
-
-            this.mapStatus = {
-                mapPresent: !!(data["map_status"] & 0b00000001),
-                segmentsPresent: !!(data["map_status"] & 0b00000010),
-                mapSlotId: data["map_status"] >> 2
-            };
         }
 
         this.emitStateAttributesUpdated();
@@ -840,89 +752,12 @@ RoborockValetudoRobot.MAP_ERROR_CODE = (vendorErrorCode) => {
             parameters.subsystem = ValetudoRobotError.SUBSYSTEM.NAVIGATION;
             parameters.message = "Stuck inside restricted area";
             break;
-        case 25:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.SENSORS;
-            parameters.message = "Camera dirty";
-            break;
         case 26:
             parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
             parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
             parameters.subsystem = ValetudoRobotError.SUBSYSTEM.SENSORS;
             parameters.message = "Wall sensor dirty";
             break;
-        case 27:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.TRANSIENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.CATASTROPHIC;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.ATTACHMENTS;
-            parameters.message = "Mop module stuck";
-            break;
-        //28?
-        case 29:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.TRANSIENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.CATASTROPHIC;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.UNKNOWN;
-            parameters.message = "Animal excrements detected";
-            break;
-
-        case 32:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.DOCK;
-            parameters.message = "Auto-Empty Dock dustbin or dust bag missing";
-            break;
-        case 34:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.DOCK;
-            parameters.message = "Auto-Empty Dock filter clogged";
-            break;
-
-        case 35:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.DOCK;
-            parameters.message = "Auto-Empty Dock voltage abnormal";
-            break;
-
-        case 38:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.DOCK;
-            parameters.message = "Mop Dock Clean Water Tank empty or not installed";
-            break;
-        case 39:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.DOCK;
-            parameters.message = "Mop Dock Wastewater Tank full or not installed";
-            break;
-        case 40:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.DOCK;
-            parameters.message = "Mop Dock Water Filter not installed";
-            break;
-        case 41:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.DOCK;
-            parameters.message = "Mop Dock Clean Water Tank empty";
-            break;
-        case 42:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.DOCK;
-            parameters.message = "Mop Dock Cleaning Brush jammed";
-            break;
-        case 44:
-            parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
-            parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.WARNING;
-            parameters.subsystem = ValetudoRobotError.SUBSYSTEM.DOCK;
-            parameters.message = "Mop Dock Water Filter clogged";
-            break;
-
         case 100:
             parameters.severity.kind = ValetudoRobotError.SEVERITY_KIND.PERMANENT;
             parameters.severity.level = ValetudoRobotError.SEVERITY_LEVEL.CATASTROPHIC;

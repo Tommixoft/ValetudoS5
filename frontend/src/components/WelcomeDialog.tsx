@@ -12,10 +12,10 @@ import {
 import React, {FunctionComponent} from "react";
 import {useCapabilitiesSupported} from "../CapabilitiesProvider";
 import {Capability, useBasicControlMutation, useDismissWelcomeDialogMutation} from "../api";
-import {MappingPassButtonItem, PersistentMapSwitchListItem} from "../options/MapManagement";
+import {PersistentMapSwitchListItem} from "../options/MapManagement";
 import {ButtonListMenuItem} from "./list_menu/ButtonListMenuItem";
 import {
-    Layers as MappingPassIcon
+    Layers as FullCleanupIcon
 } from "@mui/icons-material";
 
 const FullCleanupButtonItem = (): React.ReactElement => {
@@ -28,7 +28,7 @@ const FullCleanupButtonItem = (): React.ReactElement => {
         <ButtonListMenuItem
             primaryLabel="Full Cleanup"
             secondaryLabel="Create a new map"
-            icon={<MappingPassIcon/>}
+            icon={<FullCleanupIcon/>}
             buttonLabel="Go"
             confirmationDialog={{
                 title: "Start full cleanup?",
@@ -48,12 +48,10 @@ const WelcomeDialog: FunctionComponent<{open: boolean, hide: () => void}> = ({
 }): React.ReactElement => {
     const [
         basicControlSupported,
-        persistentMapControlSupported,
-        mappingPassSupported
+        persistentMapControlSupported
     ] = useCapabilitiesSupported(
         Capability.BasicControl,
-        Capability.PersistentMapControl,
-        Capability.MappingPass
+        Capability.PersistentMapControl
     );
     const {
         mutate: dismissWelcomeDialog,
@@ -81,8 +79,7 @@ const WelcomeDialog: FunctionComponent<{open: boolean, hide: () => void}> = ({
                         The first step is usually to let the robot create a new map of your home.
                         Depending on your firmware, the map will allow you to clean specific rooms, add virtual walls and more.
                         <br/><br/>
-                        There are some variations in the map creation process based on the model of robot.
-                        For example, some robots might require you to enable map persistence first, whereas others might offer a dedicated Mapping Pass.
+                        Please enable map persistence first and then start a full cleanup.
                     </Typography>
                     <br/>
                     <Typography component="span">
@@ -107,19 +104,7 @@ const WelcomeDialog: FunctionComponent<{open: boolean, hide: () => void}> = ({
                         )
                     }
                     {
-                        mappingPassSupported &&
-                        (
-                            <Paper
-                                elevation={2}
-                                sx={{marginTop: "1rem"}}
-                            >
-                                <MappingPassButtonItem/>
-                            </Paper>
-                        )
-                    }
-                    {
                         basicControlSupported &&
-                        !mappingPassSupported &&
                         (
                             <Paper
                                 elevation={2}

@@ -1,57 +1,30 @@
-import {AttachmentStateAttributeType, DockComponentStateAttributeType, PresetValue} from "./RawRobotState";
+import {PresetValue} from "./RawRobotState";
 
 export enum Capability {
-    AutoEmptyDockAutoEmptyIntervalControl = "AutoEmptyDockAutoEmptyIntervalControlCapability",
-    AutoEmptyDockAutoEmptyDurationControl = "AutoEmptyDockAutoEmptyDurationControlCapability",
-    AutoEmptyDockManualTrigger = "AutoEmptyDockManualTriggerCapability",
     BasicControl = "BasicControlCapability",
     CarpetModeControl = "CarpetModeControlCapability",
-    CarpetSensorModeControl = "CarpetSensorModeControlCapability",
-    CameraLightControl = "CameraLightControlCapability",
-    CleanRouteControl = "CleanRouteControlCapability",
-    CollisionAvoidantNavigation = "CollisionAvoidantNavigationControlCapability",
     CombinedVirtualRestrictions = "CombinedVirtualRestrictionsCapability",
     ConsumableMonitoring = "ConsumableMonitoringCapability",
     CurrentStatistics = "CurrentStatisticsCapability",
     DoNotDisturb = "DoNotDisturbCapability",
     FanSpeedControl = "FanSpeedControlCapability",
-    FloorMaterialDirectionAwareNavigationControl = "FloorMaterialDirectionAwareNavigationControlCapability",
     GoToLocation = "GoToLocationCapability",
-    KeyLock = "KeyLockCapability",
     Locate = "LocateCapability",
-    ManualControl = "ManualControlCapability",
     HighResolutionManualControl = "HighResolutionManualControlCapability",
     MapReset = "MapResetCapability",
     MapSegmentEdit = "MapSegmentEditCapability",
     MapSegmentRename = "MapSegmentRenameCapability",
-    MapSegmentMaterialControl = "MapSegmentMaterialControlCapability",
     MapSegmentation = "MapSegmentationCapability",
     MapSnapshot = "MapSnapshotCapability",
-    MappingPass = "MappingPassCapability",
-    MopDockMopWashTemperatureControl = "MopDockMopWashTemperatureControlCapability",
-    MopDockMopDryingTimeControl = "MopDockMopDryingTimeControlCapability",
-    ObstacleAvoidanceControl = "ObstacleAvoidanceControlCapability",
-    PetObstacleAvoidanceControl = "PetObstacleAvoidanceControlCapability",
-    MopExtensionControl = "MopExtensionControlCapability",
-    MopTwistControl = "MopTwistControlCapability",
-    MopExtensionFurnitureLegHandlingControl = "MopExtensionFurnitureLegHandlingControlCapability",
-    MopDockCleanManualTrigger = "MopDockCleanManualTriggerCapability",
-    MopDockDryManualTrigger = "MopDockDryManualTriggerCapability",
-    MopDockMopAutoDryingControl = "MopDockMopAutoDryingControlCapability",
-    OperationModeControl = "OperationModeControlCapability",
     PersistentMapControl = "PersistentMapControlCapability",
     SpeakerTest = "SpeakerTestCapability",
     SpeakerVolumeControl = "SpeakerVolumeControlCapability",
     TotalStatistics = "TotalStatisticsCapability",
     VoicePackManagement = "VoicePackManagementCapability",
-    WaterUsageControl = "WaterUsageControlCapability",
     WifiConfiguration = "WifiConfigurationCapability",
     WifiScan = "WifiScanCapability",
     ZoneCleaning = "ZoneCleaningCapability",
     Quirks = "QuirksCapability",
-    ObstacleImages = "ObstacleImagesCapability",
-    MapAnnotations = "MapAnnotationsCapability",
-    Duststreaming = "DuststreamingCapability",
     RechargeControl = "RechargeControlCapability",
     BatteryHealth = "BatteryHealthCapability",
     MapSegmentCleaningSettings = "MapSegmentCleaningSettingsCapability",
@@ -103,10 +76,6 @@ export interface Segment {
 export interface RobotInformation {
     manufacturer: string;
     modelName: string;
-    modelDetails: {
-        supportedAttachments: Array<AttachmentStateAttributeType>;
-        supportedDockComponents: Array<DockComponentStateAttributeType>;
-    }
     implementation: string;
 }
 
@@ -165,18 +134,6 @@ export interface SystemRuntimeInfo {
     }
 }
 
-export enum MapSegmentMaterial {
-    Generic = "generic",
-    Tile = "tile",
-    Wood = "wood",
-    WoodHorizontal = "wood_horizontal",
-    WoodVertical = "wood_vertical",
-    Carpet = "carpet",
-    CarpetLow = "carpet_low",
-    CarpetHigh = "carpet_high"
-}
-
-
 export interface MapSegmentationActionRequestParameters {
     segment_ids: string[];
     iterations?: number;
@@ -197,15 +154,6 @@ export interface MapSegmentEditSplitRequestParameters {
 export interface MapSegmentRenameRequestParameters {
     segment_id: string;
     name: string;
-}
-
-export interface MapSegmentMaterialControlRequestParameters {
-    segment_id: string;
-    material: MapSegmentMaterial;
-}
-
-export interface MapSegmentMaterialControlProperties {
-    supportedMaterials: Array<MapSegmentMaterial>;
 }
 
 export type ConsumableType = "filter" | "brush" | "mop" | "detergent" | "bin" | "cleaning" ;
@@ -237,16 +185,13 @@ export interface ConsumableProperties {
     availableConsumables: Array<ConsumableMeta>
 }
 
-
 export enum ValetudoTimerActionType {
     FULL_CLEANUP = "full_cleanup",
     SEGMENT_CLEANUP = "segment_cleanup"
 }
 
 export enum ValetudoTimerPreActionType {
-    FAN_SPEED_CONTROL = "fan_speed_control",
-    WATER_USAGE_CONTROL = "water_usage_control",
-    OPERATION_MODE_CONTROL = "operation_mode_control"
+    FAN_SPEED_CONTROL = "fan_speed_control"
 }
 
 export interface Timer {
@@ -377,10 +322,6 @@ export interface NTPClientConfiguration {
     timeout: number;
 }
 
-export interface DuststreamingConfiguration {
-    enabled: boolean;
-}
-
 export interface ValetudoEvent {
     __class: string;
     id: string;
@@ -397,7 +338,7 @@ export interface ValetudoEvent {
 }
 
 export interface ValetudoEventInteraction {
-    interaction: "ok" | "yes" | "no" | "reset";
+    interaction: "ok" | "reset";
 }
 
 // Helper for Hook
@@ -499,17 +440,6 @@ export interface ValetudoWifiNetwork {
 }
 
 export type ManualControlAction = "enable" | "disable" | "move";
-
-export type ManualControlCommand = "forward" | "backward" | "rotate_clockwise" | "rotate_counterclockwise";
-
-export interface ManualControlProperties {
-    supportedMovementCommands: Array<ManualControlCommand>;
-}
-
-export interface ManualControlInteraction {
-    action: ManualControlAction;
-    movementCommand?: ManualControlCommand;
-}
 
 export interface ValetudoManualMovementVector {
     velocity: number;
@@ -637,94 +567,4 @@ export interface RobotProperties {
 
 export interface ValetudoCustomizations {
     friendlyName: string;
-}
-
-export type CarpetSensorMode = "off" | "avoid" | "lift" | "detach";
-
-export interface CarpetSensorModePayload {
-    mode: CarpetSensorMode
-}
-export interface CarpetSensorModeControlProperties {
-    supportedModes: Array<CarpetSensorMode>
-}
-
-export type AutoEmptyDockAutoEmptyInterval = "off" | "infrequent" | "normal" | "frequent" ;
-
-export interface AutoEmptyDockAutoEmptyIntervalPayload {
-    interval: AutoEmptyDockAutoEmptyInterval
-}
-export interface AutoEmptyDockAutoEmptyIntervalProperties {
-    supportedIntervals: Array<AutoEmptyDockAutoEmptyInterval>
-}
-
-export interface ObstacleImagesProperties {
-    dimensions: {
-        width: number,
-        height: number
-    }
-}
-
-export interface DuststreamingProperties {
-    width: number,
-    height: number,
-    duststreamerInstalled: boolean
-}
-
-export type MopDockMopWashTemperature = "cold" | "warm" | "hot" | "scalding" | "boiling";
-
-export interface MopDockMopWashTemperaturePayload {
-    temperature: MopDockMopWashTemperature;
-}
-
-export interface MopDockMopWashTemperatureProperties {
-    supportedTemperatures: Array<MopDockMopWashTemperature>;
-}
-
-export enum ValetudoMapAnnotationType {
-    Threshold = "threshold",
-    Curtain = "curtain",
-
-    Ramp = "ramp",
-}
-
-export interface ValetudoMapAnnotation {
-    type: ValetudoMapAnnotationType,
-    points: Array<Point>
-}
-
-export interface MapAnnotationsProperties {
-    supportedAnnotationTypes: Array<ValetudoMapAnnotationType>
-}
-
-
-export type CleanRoute = "quick" | "normal" | "intensive" | "deep";
-
-export interface CleanRoutePayload {
-    route: CleanRoute
-}
-
-export interface CleanRouteControlProperties {
-    supportedRoutes: Array<CleanRoute>,
-    mopOnly: Array<CleanRoute>,
-    oneTime: Array<CleanRoute>,
-}
-
-export type MopDockMopDryingDuration = "2h" | "3h" | "4h" | "5h" | "quiet" | "cold";
-
-export interface MopDockMopDryingTimePayload {
-    duration: MopDockMopDryingDuration
-}
-
-export interface MopDockMopDryingTimeControlProperties {
-    supportedDurations: Array<MopDockMopDryingDuration>,
-}
-
-export type AutoEmptyDockAutoEmptyDuration = "auto" | "short" | "medium" | "long";
-
-export interface AutoEmptyDockAutoEmptyDurationPayload {
-    duration: AutoEmptyDockAutoEmptyDuration
-}
-
-export interface AutoEmptyDockAutoEmptyDurationControlProperties {
-    supportedDurations: Array<AutoEmptyDockAutoEmptyDuration>,
 }

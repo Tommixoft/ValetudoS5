@@ -11,8 +11,8 @@ const Logger = require("../Logger");
 
 const notFoundPages = require("./res/404");
 
-const KillswitchRouter = require("./KillswitchRouter");
 const Middlewares = require("./middlewares");
+const RequestValidator = require("./RequestValidator");
 const RobotRouter = require("./RobotRouter");
 const ValetudoRouter = require("./ValetudoRouter");
 
@@ -74,12 +74,6 @@ class WebServer {
 
         this.app.use(Middlewares.EggTermMiddleware);
 
-        // Intentionally bypasses auth
-        this.app.use(
-            "/_killswitch",
-            new KillswitchRouter({robot: this.robot}).getRouter()
-        );
-
         const authMiddleware = this.createAuthMiddleware();
         const dynamicAuth = dynamicMiddleware.create([]);
         this.app.use(dynamicAuth.handle());
@@ -125,12 +119,12 @@ class WebServer {
                 customCss: ".swagger-ui .topbar { display: none }"
             }));
 
-            swaggerValidation.init(this.openApiSpec);
-            this.validator = swaggerValidation.validate;
+            const requestValidator = new RequestValidator({spec: this.openApiSpec});
+            this.validator = requestValidator.validate.bind(requestValidator);
         }
 
         this.robotRouter = new RobotRouter({robot: this.robot, validator: this.validator});
-        this.valetudoRouter = new ValetudoRouter({config: this.config, robot: this.robot, validator: this.validator});
+        this.valetudoRouter = new ValetudoRouter({config: this.config, validator: this.validator});
 
         this.app.use("/api/v2/robot/", this.robotRouter.getRouter());
 
@@ -148,7 +142,7 @@ class WebServer {
 
         this.app.use("/api/v2/events/", new ValetudoEventRouter({valetudoEventStore: this.valetudoEventStore, validator: this.validator}).getRouter());
 
-        this.app.use("/api/v2/updater/", new UpdaterRouter({config: this.config, updater: options.updater, validator: this.validator}).getRouter());
+        this.app.use("/api/v2/updater/", new UpdaterRouter({config: this.config, updater: options.updater}).getRouter());
 
         this.app.use("/_ssdp/", new SSDPRouter({config: this.config, robot: this.robot, valetudoHelper: this.valetudoHelper}).getRouter());
 
