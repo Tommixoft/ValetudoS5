@@ -3,9 +3,7 @@ const express = require("express");
 const FanSpeedControlCapability = require("../core/capabilities/FanSpeedControlCapability");
 const Logger = require("../Logger");
 const MapSegmentationCapability = require("../core/capabilities/MapSegmentationCapability");
-const OperationModeControlCapability = require("../core/capabilities/OperationModeControlCapability");
 const ValetudoTimer = require("../entities/core/ValetudoTimer");
-const WaterUsageControlCapability = require("../core/capabilities/WaterUsageControlCapability");
 
 class TimerRouter {
     /**
@@ -51,14 +49,6 @@ class TimerRouter {
 
             if (this.robot.hasCapability(FanSpeedControlCapability.TYPE)) {
                 response.supportedPreActions.push(ValetudoTimer.PRE_ACTION_TYPE.FAN_SPEED_CONTROL);
-            }
-
-            if (this.robot.hasCapability(WaterUsageControlCapability.TYPE)) {
-                response.supportedPreActions.push(ValetudoTimer.PRE_ACTION_TYPE.WATER_USAGE_CONTROL);
-            }
-
-            if (this.robot.hasCapability(OperationModeControlCapability.TYPE)) {
-                response.supportedPreActions.push(ValetudoTimer.PRE_ACTION_TYPE.OPERATION_MODE_CONTROL);
             }
 
             res.json(response);
@@ -232,22 +222,6 @@ class TimerRouter {
                     case ValetudoTimer.PRE_ACTION_TYPE.FAN_SPEED_CONTROL:
                         preActions.push({
                             type: ValetudoTimer.PRE_ACTION_TYPE.FAN_SPEED_CONTROL,
-                            params: {
-                                value: preActionFromBody.params.value
-                            }
-                        });
-                        break;
-                    case ValetudoTimer.PRE_ACTION_TYPE.WATER_USAGE_CONTROL:
-                        preActions.push({
-                            type: ValetudoTimer.PRE_ACTION_TYPE.WATER_USAGE_CONTROL,
-                            params: {
-                                value: preActionFromBody.params.value
-                            }
-                        });
-                        break;
-                    case ValetudoTimer.PRE_ACTION_TYPE.OPERATION_MODE_CONTROL:
-                        preActions.push({
-                            type: ValetudoTimer.PRE_ACTION_TYPE.OPERATION_MODE_CONTROL,
                             params: {
                                 value: preActionFromBody.params.value
                             }

@@ -44,7 +44,7 @@ Setup instructions for that can be found on [hass.valetudo.cloud](https://hass.v
 ### Interacting with Valetudo
 
 Basic interaction with Valetudo is done via the autodiscovered entities.
-They will allow you to observe state, toggle settings, trigger the auto-empty feature, start full cleanups and all that.
+They will allow you to observe state, toggle settings, start full cleanups and all that.
 
 For more sophisticated use-cases like e.g. cleaning specific segments, the `mqtt.publish` action is used.
 

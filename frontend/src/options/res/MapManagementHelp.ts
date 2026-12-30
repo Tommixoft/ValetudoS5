@@ -1,16 +1,11 @@
 export const MapManagementHelp = `
 ## Map Management
 
-This page allows you to do map-related tasks. What exactly can be done here depends on your model of robot as well
-as its firmware.<br/>If you don't see something on this page, it is likely not supported by your robot.
+This page allows you to do map-related tasks. What exactly can be done here depends on the firmware of your robot.
 
-Some robots may require you to manually enable persistent maps before you can do most map-related things.
-Others may not even allow disabling of persistent maps because why would you.
+You need to enable persistent maps before you can do most map-related things.
 
-There are also some legacy robots, which don't feature persistent maps at all.
-
-Some robots may require a full cleanup task including them returning to the dock on their own for a new map to be saved.
-Others may either optionally allow for fast mapping via a mapping pass or even require a mapping pass before they can be used.
+A new map is only saved after a full cleanup task, including the robot returning to the dock on its own.
 
 ### Terminology
 

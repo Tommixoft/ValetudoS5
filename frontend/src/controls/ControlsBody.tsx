@@ -1,17 +1,12 @@
 import {Grid2} from "@mui/material";
-import {
-    AppRegistration as OperationModeIcon,
-} from "@mui/icons-material";
-import {Capability, useRobotInformationQuery} from "../api";
+import {Capability} from "../api";
 import {useCapabilitiesSupported} from "../CapabilitiesProvider";
 import BasicControls from "./BasicControls";
 import PresetSelectionControl from "./PresetSelection";
 import RobotStatus from "./RobotStatus";
-import Dock from "./Dock";
 import CurrentStatistics from "./CurrentStatistics";
 import Recharge from "./Recharge";
-import Attachments from "./Attachments";
-import {FanSpeedMediumIcon, WaterGradeLowIcon} from "../components/CustomIcons";
+import {FanSpeedMediumIcon} from "../components/CustomIcons";
 import React from "react";
 
 
@@ -19,29 +14,14 @@ const ControlsBody = (): React.ReactElement => {
     const [
         basicControls,
         fanSpeed,
-        waterControl,
-        operationMode,
-        triggerEmptySupported,
-        mopDockCleanTriggerSupported,
-        mopDockDryTriggerSupported,
         currentStatistics,
         rechargeControl,
     ] = useCapabilitiesSupported(
         Capability.BasicControl,
         Capability.FanSpeedControl,
-        Capability.WaterUsageControl,
-        Capability.OperationModeControl,
-        Capability.AutoEmptyDockManualTrigger,
-        Capability.MopDockCleanManualTrigger,
-        Capability.MopDockDryManualTrigger,
         Capability.CurrentStatistics,
         Capability.RechargeControl
     );
-
-    const {
-        data: robotInformation,
-    } = useRobotInformationQuery();
-
 
     return (
         <Grid2 container spacing={1.5} direction="column" sx={{userSelect: "none"}}>
@@ -50,18 +30,6 @@ const ControlsBody = (): React.ReactElement => {
             <RobotStatus />
 
             {rechargeControl && <Recharge/>}
-
-            {operationMode && (
-                <PresetSelectionControl
-                    capability={Capability.OperationModeControl}
-                    label="Mode"
-                    icon={
-                        <OperationModeIcon
-                            fontSize="small"
-                        />
-                    }
-                />
-            )}
 
             {fanSpeed && (
                 <PresetSelectionControl
@@ -74,26 +42,6 @@ const ControlsBody = (): React.ReactElement => {
                     }
                 />
             )}
-            {waterControl && (
-                <PresetSelectionControl
-                    capability={Capability.WaterUsageControl}
-                    label="Water"
-                    icon={<WaterGradeLowIcon fontSize="small" />}
-                />
-            )}
-
-            {
-                (triggerEmptySupported || mopDockCleanTriggerSupported || mopDockDryTriggerSupported) &&
-
-                <Dock/>
-            }
-
-            {
-                robotInformation &&
-                robotInformation.modelDetails.supportedAttachments.length > 0 &&
-
-                <Attachments/>
-            }
 
             {currentStatistics && <CurrentStatistics/>}
         </Grid2>

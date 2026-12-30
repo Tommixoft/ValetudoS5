@@ -31,11 +31,7 @@ import {
     SegmentCleanupActionControls,
     validateParams,
 } from "./ActionControls";
-import {
-    FanSpeedControlPreActionControl,
-    OperationModeControlPreActionControl,
-    WaterUsageControlPreActionControl
-} from "./PreActionControls";
+import {FanSpeedControlPreActionControl} from "./PreActionControls";
 
 const actionControls: Record<
     ValetudoTimerActionType,
@@ -50,8 +46,6 @@ const preActionControls: Record<
     React.ComponentType<TimerPreActionControlProps>
 > = {
     [ValetudoTimerPreActionType.FAN_SPEED_CONTROL]: FanSpeedControlPreActionControl,
-    [ValetudoTimerPreActionType.WATER_USAGE_CONTROL]: WaterUsageControlPreActionControl,
-    [ValetudoTimerPreActionType.OPERATION_MODE_CONTROL]: OperationModeControlPreActionControl,
 };
 
 type TimerDialogProps = {

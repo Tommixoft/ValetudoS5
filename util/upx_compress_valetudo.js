@@ -14,30 +14,6 @@ const binaries = {
             lzma: true,
             best: true
         })
-    },
-    armv7_lowmem: {
-        base: "./build_dependencies/pkg/v3.5/built-v22.17.1-linuxstatic-armv7",
-        built: "./build/armv7/valetudo-lowmem",
-        out: "./build/armv7/valetudo-lowmem.upx",
-        upx: UPX({
-            //ultraBrute: true // Disabled for now (2022-05-07) due to performance issues with the latest upx devel
-
-            // instead of ultraBrute, this also works okay-ish
-            lzma: true,
-            best: true
-        })
-    },
-    aarch64: {
-        base: "./build_dependencies/pkg/v3.5/built-v22.17.1-linuxstatic-arm64",
-        built: "./build/aarch64/valetudo",
-        out: "./build/aarch64/valetudo.upx",
-        upx: UPX({
-            //ultraBrute: true // Disabled for now (2022-05-07) due to performance issues with the latest upx devel
-
-            // instead of ultraBrute, this also works okay-ish
-            lzma: true,
-            best: true
-        })
     }
 };
 

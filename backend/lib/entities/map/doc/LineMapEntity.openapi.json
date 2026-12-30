@@ -12,10 +12,7 @@
               "type": {
                 "type": "string",
                 "enum": [
-                  "virtual_wall",
-                  
-                  "threshold",
-                  "curtain"
+                  "virtual_wall"
                 ]
               }
             }

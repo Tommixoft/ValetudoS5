@@ -7,16 +7,13 @@ import {
 import {ListMenu} from "../components/list_menu/ListMenu";
 import PaperContainer from "../components/PaperContainer";
 import {
-    Capability,
     useRestoreDefaultConfigurationMutation,
     useValetudoCustomizationsMutation,
     useValetudoCustomizationsQuery
 } from "../api";
-import {useCapabilitiesSupported} from "../CapabilitiesProvider";
 import {ButtonListMenuItem} from "../components/list_menu/ButtonListMenuItem";
 import {SpacerListMenuItem} from "../components/list_menu/SpacerListMenuItem";
 import { TextEditModalListMenuItem } from "../components/list_menu/TextEditModalListMenuItem";
-import { DuststreamingListMenuItem } from "../components/list_menu/DuststreamingListMenuItem";
 import { ActivationListMenuItem } from "./ValetudoActivation";
 import {isAprilFools} from "../utils";
 import {LinkListMenuItem} from "../components/list_menu/LinkListMenuItem";
@@ -91,10 +88,6 @@ const FriendlyNameEditModalListMenuItem = (): React.ReactElement => {
 };
 
 const ValetudoOptions = (): React.ReactElement => {
-    const [duststreamingCapabilitySupported] = useCapabilitiesSupported(
-        Capability.Duststreaming,
-    );
-
     const listItems = React.useMemo(() => {
         const items = [
             <ConfigRestoreButtonListMenuItem key={"configRestoreAction"}/>,
@@ -109,13 +102,6 @@ const ValetudoOptions = (): React.ReactElement => {
             />,
         ];
 
-        if (duststreamingCapabilitySupported) {
-            items.push(
-                <SpacerListMenuItem key={"spacer1"}/>,
-                <DuststreamingListMenuItem key={"duststreaming"}/>
-            );
-        }
-
         if (isAprilFools) {
             items.unshift(
                 <ActivationListMenuItem key={"activation"}/>,
@@ -124,7 +110,7 @@ const ValetudoOptions = (): React.ReactElement => {
         }
 
         return items;
-    }, [duststreamingCapabilitySupported]);
+    }, []);
 
     return (
         <PaperContainer>

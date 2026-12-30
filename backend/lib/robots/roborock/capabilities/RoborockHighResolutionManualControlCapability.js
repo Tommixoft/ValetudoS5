@@ -7,7 +7,6 @@ class RoborockHighResolutionManualControlCapability extends HighResolutionManual
     /**
      *
      * @param {object} options
-     * @param {number} [options.velocityLimit] 
      * @param {import("../RoborockValetudoRobot")} options.robot
      * @class
      */
@@ -16,14 +15,6 @@ class RoborockHighResolutionManualControlCapability extends HighResolutionManual
 
         this.sequenceId = 0;
         this.active = false;
-
-        /**
-         * According to user reports, the Roborock V1 doesn't like velocities >= (-)0.3
-         * They work fine with the S5 and newer(?) but get ignored by the V1 firmware
-         * causing it to not move at all.
-         */
-        this.velocityLimitPos = options.velocityLimit ?? 1;
-        this.velocityLimitNeg = this.velocityLimitPos * -1;
     }
 
     /**
@@ -60,8 +51,8 @@ class RoborockHighResolutionManualControlCapability extends HighResolutionManual
     async manualControl(vector) {
         const omega = (vector.angle * (Math.PI / 180) * -1);
         let velocity = vector.velocity / 2.5; // -0.4 to 0.4
-        velocity = Math.max(this.velocityLimitNeg, velocity);
-        velocity = Math.min(this.velocityLimitPos, velocity);
+        velocity = Math.max(-1, velocity);
+        velocity = Math.min(1, velocity);
 
         return this.robot.sendCommand("app_rc_move", [{
             omega: omega,

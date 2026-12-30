@@ -18,11 +18,8 @@ const ConsumableMonitoringCapabilityMqttHandle = require("../backend/lib/mqtt/ca
 const fs = require("fs");
 const path = require("path");
 const BatteryStateAttribute = require("../backend/lib/entities/state/attributes/BatteryStateAttribute");
-const AttachmentStateAttribute = require("../backend/lib/entities/state/attributes/AttachmentStateAttribute");
 const StatusStateAttribute = require("../backend/lib/entities/state/attributes/StatusStateAttribute");
-const DockStatusStateAttribute = require("../backend/lib/entities/state/attributes/DockStatusStateAttribute");
 const PresetSelectionStateAttribute = require("../backend/lib/entities/state/attributes/PresetSelectionStateAttribute");
-const DockComponentStateAttribute = require("../backend/lib/entities/state/attributes/DockComponentStateAttribute");
 const Unit = require("../backend/lib/mqtt/common/Unit");
 const HomieCommonAttributes = require("../backend/lib/mqtt/homie/HomieCommonAttributes");
 const ValetudoEventStore = require("valetudo-backend/lib/ValetudoEventStore");
@@ -223,48 +220,13 @@ class FakeMqttController extends MqttController {
                 level: 42,
                 flag: BatteryStateAttribute.FLAG.CHARGING
             }),
-            new AttachmentStateAttribute({
-                type: AttachmentStateAttribute.TYPE.DUSTBIN,
-                attached: true
-            }),
-            new AttachmentStateAttribute({
-                type: AttachmentStateAttribute.TYPE.MOP,
-                attached: false
-            }),
-            new AttachmentStateAttribute({
-                type: AttachmentStateAttribute.TYPE.WATERTANK,
-                attached: true
-            }),
             new StatusStateAttribute({
                 value: StatusStateAttribute.VALUE.CLEANING,
                 flag: StatusStateAttribute.FLAG.SEGMENT
             }),
-            new DockStatusStateAttribute({
-                value: DockStatusStateAttribute.VALUE.IDLE,
-            }),
-            new DockComponentStateAttribute({
-                type: DockComponentStateAttribute.TYPE.WATER_TANK_CLEAN,
-                value: DockComponentStateAttribute.VALUE.OK
-            }),
-            new DockComponentStateAttribute({
-                type: DockComponentStateAttribute.TYPE.WATER_TANK_DIRTY,
-                value: DockComponentStateAttribute.VALUE.OK
-            }),
-            new DockComponentStateAttribute({
-                type: DockComponentStateAttribute.TYPE.DETERGENT,
-                value: DockComponentStateAttribute.VALUE.OK
-            }),
-            new DockComponentStateAttribute({
-                type: DockComponentStateAttribute.TYPE.DUSTBAG,
-                value: DockComponentStateAttribute.VALUE.OK
-            }),
             new PresetSelectionStateAttribute({
                 type: PresetSelectionStateAttribute.TYPE.FAN_SPEED,
                 value: PresetSelectionStateAttribute.INTENSITY.MAX
-            }),
-            new PresetSelectionStateAttribute({
-                type: PresetSelectionStateAttribute.TYPE.WATER_GRADE,
-                value: PresetSelectionStateAttribute.INTENSITY.MIN
             })
         ];
         for (const attr of attributes) {

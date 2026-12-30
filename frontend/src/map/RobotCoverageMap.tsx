@@ -21,9 +21,6 @@ class RobotCoverageMap extends BaseMap<CleanupCoverageMapProps, CleanupCoverageM
 
         this.state = {
             selectedSegmentIds: [],
-            dialogOpen: false,
-            dialogTitle: "Hello World",
-            dialogBody: "This should never be visible",
 
             helpDialogOpen: false
         };

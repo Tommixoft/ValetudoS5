@@ -26,11 +26,6 @@ class ValetudoEventHandlerFactory {
                 robot: this.robot,
                 event: event
             });
-        } else if (event instanceof events.PendingMapChangeValetudoEvent) {
-            return new handlers.PendingMapChangeValetudoEventHandler({
-                robot: this.robot,
-                event: event
-            });
         }
 
         return undefined; // Explicit to make eslint happy

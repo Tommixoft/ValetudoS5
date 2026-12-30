@@ -3,11 +3,10 @@ import {Navigate, Routes} from "react-router-dom";
 import MapManagement from "./MapManagement";
 import EditMapPage from "../map/EditMapPage";
 import {useCapabilitiesSupported} from "../CapabilitiesProvider";
-import {Capability, useDuststreamingConfigurationQuery} from "../api";
+import {Capability} from "../api";
 import React from "react";
 import RobotCoverageMapPage from "../map/RobotCoverageMapPage";
 import SegmentCleaningSettings from "./SegmentCleaningSettings";
-import SpectatorMapPage from "../map/SpectatorMapPage";
 
 const OptionsRouter = (): React.ReactElement => {
     const [
@@ -16,10 +15,6 @@ const OptionsRouter = (): React.ReactElement => {
         mapSegmentEditCapabilitySupported,
         mapSegmentRenameCapabilitySupported,
 
-        mapAnnotationsCapabilitySupported,
-
-        duststreamingSupported,
-
         segmentCleaningSettingsSupported,
     ] = useCapabilitiesSupported(
         Capability.CombinedVirtualRestrictions,
@@ -27,17 +22,8 @@ const OptionsRouter = (): React.ReactElement => {
         Capability.MapSegmentEdit,
         Capability.MapSegmentRename,
 
-        Capability.MapAnnotations,
-
-        Capability.Duststreaming,
-
         Capability.MapSegmentCleaningSettings
     );
-
-    const {data: duststreamingConfiguration} = useDuststreamingConfigurationQuery({
-        enabled: duststreamingSupported
-    });
-    const duststreamingPossible = duststreamingSupported && duststreamingConfiguration?.enabled !== false;
 
     return (
         <Routes>
@@ -69,21 +55,8 @@ const OptionsRouter = (): React.ReactElement => {
                     }
                 />
             }
-            {
-                mapAnnotationsCapabilitySupported &&
-                <Route
-                    path={"annotations"}
-                    element={
-                        <EditMapPage
-                            mode={"annotations"}
-                        />
-                    }
-                />
-            }
 
             <Route path={"robot_coverage"} element={<RobotCoverageMapPage/>}/>
-
-            <Route path={"spectator"} element={duststreamingPossible ? <SpectatorMapPage/> : <Navigate to="/" />}/>
 
             <Route path="*" element={<Navigate to="/" />} />
         </Routes>

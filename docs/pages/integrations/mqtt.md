@@ -40,14 +40,10 @@ settings page.
 
  - [Robot](#robot)
    - [Capabilities](#capabilities)
-     - [Auto Empty Dock Manual Trigger (`AutoEmptyDockManualTriggerCapability`)](#autoemptydockmanualtriggerautoemptydockmanualtriggercapability)
-       - [Auto Empty Dock Manual Trigger (`trigger`)](#autoemptydockmanualtriggertrigger)
      - [Basic control (`BasicControlCapability`)](#basiccontrolbasiccontrolcapability)
        - [Operation (`operation`)](#operationoperation)
      - [Carpet Mode (`CarpetModeControlCapability`)](#carpetmodecarpetmodecontrolcapability)
        - [Carpet Mode (`enabled`)](#carpetmodeenabled)
-     - [Carpet Sensor Mode (`CarpetSensorModeControlCapability`)](#carpetsensormodecarpetsensormodecontrolcapability)
-       - [Carpet Sensor Mode (`mode`)](#carpetsensormodemode)
      - [Consumables monitoring (`ConsumableMonitoringCapability`)](#consumablesmonitoringconsumablemonitoringcapability)
        - [Consumable (minutes) (`<CONSUMABLE-MINUTES>`)](#consumableminutesconsumable-minutes)
        - [Consumable (percent) (`<CONSUMABLE-PERCENT>`)](#consumablepercentconsumable-percent)
@@ -62,14 +58,6 @@ settings page.
        - [Go to location (`go`)](#gotolocationgo)
      - [Locate (`LocateCapability`)](#locatelocatecapability)
        - [Locate (`locate`)](#locatelocate)
-     - [Lock Keys (`KeyLockCapability`)](#lockkeyskeylockcapability)
-       - [Lock Keys (`enabled`)](#lockkeysenabled)
-     - [Mode control (`OperationModeControlCapability`)](#modecontroloperationmodecontrolcapability)
-       - [Mode (`preset`)](#modepreset)
-     - [Obstacle Avoidance (`ObstacleAvoidanceControlCapability`)](#obstacleavoidanceobstacleavoidancecontrolcapability)
-       - [Obstacle Avoidance (`enabled`)](#obstacleavoidanceenabled)
-     - [Pet Obstacle Avoidance (`PetObstacleAvoidanceControlCapability`)](#petobstacleavoidancepetobstacleavoidancecontrolcapability)
-       - [Pet Obstacle Avoidance (`enabled`)](#petobstacleavoidanceenabled)
      - [Segment cleaning (`MapSegmentationCapability`)](#segmentcleaningmapsegmentationcapability)
        - [Clean segments (`clean`)](#cleansegmentsclean)
      - [Speaker volume control (`SpeakerVolumeControlCapability`)](#speakervolumecontrolspeakervolumecontrolcapability)
@@ -78,8 +66,6 @@ settings page.
        - [Total Statistics Area (`area`)](#totalstatisticsareaarea)
        - [Total Statistics Count (`count`)](#totalstatisticscountcount)
        - [Total Statistics Time (`time`)](#totalstatisticstimetime)
-     - [Water control (`WaterUsageControlCapability`)](#watercontrolwaterusagecontrolcapability)
-       - [Water (`preset`)](#waterpreset)
      - [Wi-Fi configuration (`WifiConfigurationCapability`)](#wi-ficonfigurationwificonfigurationcapability)
        - [Frequency (`frequency`)](#frequencyfrequency)
        - [IP addresses (`ips`)](#ipaddressesips)
@@ -92,20 +78,9 @@ settings page.
      - [Raw map data (`map-data`)](#rawmapdatamap-data)
      - [Raw map data for Home Assistant (`map-data-hass`)](#rawmapdataforhomeassistantmap-data-hass)
    - [Status](#status)
-     - [Attachment state (`AttachmentStateAttribute`)](#attachmentstateattachmentstateattribute)
-       - [Dust bin (`dustbin`)](#dustbindustbin)
-       - [Mop (`mop`)](#mopmop)
-       - [Water tank (`watertank`)](#watertankwatertank)
      - [Battery state (`BatteryStateAttribute`)](#batterystatebatterystateattribute)
        - [Battery level (`level`)](#batterylevellevel)
        - [Battery status (`status`)](#batterystatusstatus)
-     - [Dock Component state (`DockComponentStateAttribute`)](#dockcomponentstatedockcomponentstateattribute)
-       - [Detergent (`detergent`)](#detergentdetergent)
-       - [Dustbag (`dustbag`)](#dustbagdustbag)
-       - [Freshwater (`water_tank_clean`)](#freshwaterwatertankclean)
-       - [Wastewater (`water_tank_dirty`)](#wastewaterwatertankdirty)
-     - [Dock state (`DockStatusStateAttribute`)](#dockstatedockstatusstateattribute)
-       - [Status (`status`)](#statusstatus)
      - [Vacuum status (`StatusStateAttribute`)](#vacuumstatusstatusstateattribute)
        - [Error description (`error_description`)](#errordescriptionerrordescription)
        - [Robot Error (`error`)](#roboterrorerror)
@@ -118,11 +93,8 @@ settings page.
 
 ### State attributes index
 
-- [AttachmentStateAttribute](#attachmentstateattachmentstateattribute)
 - [BatteryStateAttribute](#batterystatebatterystateattribute)
-- [DockComponentStateAttribute](#dockcomponentstatedockcomponentstateattribute)
-- [DockStatusStateAttribute](#dockstatedockstatusstateattribute)
-- [PresetSelectionStateAttribute](#watercontrolwaterusagecontrolcapability)
+- [PresetSelectionStateAttribute](#fancontrolfanspeedcontrolcapability)
 - [StatusStateAttribute](#vacuumstatusstatusstateattribute)
 
 
@@ -130,26 +102,15 @@ settings page.
 
 - [Battery level (`sensor.mqtt`)](#batterylevellevel)
 - [Carpet Mode (`switch.mqtt`)](#carpetmodeenabled)
-- [Carpet Sensor Mode (`select.mqtt`)](#carpetsensormodemode)
 - [Consumable (minutes) (`sensor.mqtt`)](#consumableminutesconsumable-minutes)
 - [Consumable (percent) (`sensor.mqtt`)](#consumablepercentconsumable-percent)
 - [Current Statistics Area (`sensor.mqtt`)](#currentstatisticsareaarea)
 - [Current Statistics Time (`sensor.mqtt`)](#currentstatisticstimetime)
-- [Detergent Dock Component (`sensor.mqtt`)](#detergentdetergent)
-- [Dock Status (`sensor.mqtt`)](#statusstatus)
-- [Dust bin Attachment (`binary_sensor.mqtt`)](#dustbindustbin)
-- [Dustbag Dock Component (`sensor.mqtt`)](#dustbagdustbag)
 - [Error (`sensor.mqtt`)](#vacuumstatusstatusstateattribute)
 - [Events (`sensor.mqtt`)](#eventsvaletudoevents)
 - [Fan (`select.mqtt`)](#fanpreset)
-- [Freshwater Dock Component (`sensor.mqtt`)](#freshwaterwatertankclean)
-- [Lock Keys (`switch.mqtt`)](#lockkeysenabled)
 - [Map data (`camera.mqtt`)](#rawmapdataforhomeassistantmap-data-hass)
 - [Map segments (`sensor.mqtt`)](#mapsegmentssegments)
-- [Mode (`select.mqtt`)](#modepreset)
-- [Mop Attachment (`binary_sensor.mqtt`)](#mopmop)
-- [Obstacle Avoidance (`switch.mqtt`)](#obstacleavoidanceenabled)
-- [Pet Obstacle Avoidance (`switch.mqtt`)](#petobstacleavoidanceenabled)
 - [Play locate sound (`button.mqtt`)](#locatelocate)
 - [Reset &lt;CONSUMABLE-MINUTES&gt; Consumable (`button.mqtt`)](#resettheconsumableconsumable-minutesreset)
 - [Reset &lt;CONSUMABLE-PERCENT&gt; Consumable (`button.mqtt`)](#resettheconsumableconsumable-percentreset)
@@ -158,11 +119,7 @@ settings page.
 - [Total Statistics Area (`sensor.mqtt`)](#totalstatisticsareaarea)
 - [Total Statistics Count (`sensor.mqtt`)](#totalstatisticscountcount)
 - [Total Statistics Time (`sensor.mqtt`)](#totalstatisticstimetime)
-- [Trigger Auto Empty Dock (`button.mqtt`)](#autoemptydockmanualtriggertrigger)
 - [Vacuum (`vacuum.mqtt`)](#robot)
-- [Wastewater Dock Component (`sensor.mqtt`)](#wastewaterwatertankdirty)
-- [Water (`select.mqtt`)](#waterpreset)
-- [Water tank Attachment (`binary_sensor.mqtt`)](#watertankwatertank)
 - [Wi-Fi configuration (`sensor.mqtt`)](#wi-ficonfigurationwificonfigurationcapability)
 
 
@@ -179,26 +136,6 @@ Home Assistant components controlled by this device:
 
 
 ### Capabilities <a id="capabilities" />
-
-#### Auto Empty Dock Manual Trigger (`AutoEmptyDockManualTriggerCapability`)
-
-*Node, capability: [AutoEmptyDockManualTriggerCapability](/pages/usage/capabilities-overview/#autoemptydockmanualtriggercapability)*
-
-##### Auto Empty Dock Manual Trigger (`trigger`)
-
-*Property, command, not retained*
-
-- Command topic: `<TOPIC PREFIX>/<IDENTIFIER>/AutoEmptyDockManualTriggerCapability/trigger/set`
-- Command response topic: `<TOPIC PREFIX>/<IDENTIFIER>/AutoEmptyDockManualTriggerCapability/trigger`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `PERFORM`)
-
-Home Assistant components controlled by this property:
-
-- Trigger Auto Empty Dock ([`button.mqtt`](https://www.home-assistant.io/integrations/button.mqtt/))
-
-
-
-
 
 #### Basic control (`BasicControlCapability`)
 
@@ -239,43 +176,6 @@ OFF
 Home Assistant components controlled by this property:
 
 - Carpet Mode ([`switch.mqtt`](https://www.home-assistant.io/integrations/switch.mqtt/))
-
-
-
-
-
-#### Carpet Sensor Mode (`CarpetSensorModeControlCapability`)
-
-*Node, capability: [CarpetSensorModeControlCapability](/pages/usage/capabilities-overview/#carpetsensormodecontrolcapability)*
-
-**Note:** This is an optional exposed capability handle and thus will only be available via MQTT if enabled in the Valetudo configuration.
-
-##### Carpet Sensor Mode (`mode`)
-
-*Property, readable, settable, retained*
-
-This handle allows setting the Carpet Sensor Mode. It accepts the preset payloads specified in `$format` or in the HAss json attributes.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/CarpetSensorModeControlCapability/mode`
-- Set topic: `<TOPIC PREFIX>/<IDENTIFIER>/CarpetSensorModeControlCapability/mode/set`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `lift`, `avoid`, `off`)
-
-{% alert "warning" %}Some information contained in this document may not be exactly what is sent or expected by actual robots, since different vendors have different implementations. Refer to the table below.
-
-| What | Reason |
-|------|--------|
-| Enum payloads | Different robot models have different Carpet Sensor Modes. Always check `$format`/`json_attributes` during startup. |
-{% endalert %}
-
-Sample value:
-
-```
-lift
-```
-
-Home Assistant components controlled by this property:
-
-- Carpet Sensor Mode ([`select.mqtt`](https://www.home-assistant.io/integrations/select.mqtt/))
 
 
 
@@ -493,34 +393,6 @@ Sample payload:
 
 
 
-#### Lock Keys (`KeyLockCapability`)
-
-*Node, capability: [KeyLockCapability](/pages/usage/capabilities-overview/#keylockcapability)*
-
-**Note:** This is an optional exposed capability handle and thus will only be available via MQTT if enabled in the Valetudo configuration.
-
-##### Lock Keys (`enabled`)
-
-*Property, readable, settable, retained*
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/KeyLockCapability/enabled`
-- Set topic: `<TOPIC PREFIX>/<IDENTIFIER>/KeyLockCapability/enabled/set`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `ON`, `OFF`)
-
-Sample value:
-
-```
-OFF
-```
-
-Home Assistant components controlled by this property:
-
-- Lock Keys ([`switch.mqtt`](https://www.home-assistant.io/integrations/switch.mqtt/))
-
-
-
-
-
 #### Locate (`LocateCapability`)
 
 *Node, capability: [LocateCapability](/pages/usage/capabilities-overview/#locatecapability)*
@@ -574,101 +446,6 @@ Sample payload:
 - Command topic: `<TOPIC PREFIX>/<IDENTIFIER>/MapSegmentationCapability/clean/set`
 - Command response topic: `<TOPIC PREFIX>/<IDENTIFIER>/MapSegmentationCapability/clean`
 - Data type: [string](https://homieiot.github.io/specification/#string) (format: `same json as the REST interface`)
-
-
-
-
-
-#### Obstacle Avoidance (`ObstacleAvoidanceControlCapability`)
-
-*Node, capability: [ObstacleAvoidanceControlCapability](/pages/usage/capabilities-overview/#obstacleavoidancecontrolcapability)*
-
-**Note:** This is an optional exposed capability handle and thus will only be available via MQTT if enabled in the Valetudo configuration.
-
-##### Obstacle Avoidance (`enabled`)
-
-*Property, readable, settable, retained*
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/ObstacleAvoidanceControlCapability/enabled`
-- Set topic: `<TOPIC PREFIX>/<IDENTIFIER>/ObstacleAvoidanceControlCapability/enabled/set`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `ON`, `OFF`)
-
-Sample value:
-
-```
-ON
-```
-
-Home Assistant components controlled by this property:
-
-- Obstacle Avoidance ([`switch.mqtt`](https://www.home-assistant.io/integrations/switch.mqtt/))
-
-
-
-
-
-#### Mode control (`OperationModeControlCapability`)
-
-*Node, capability: [OperationModeControlCapability](/pages/usage/capabilities-overview/#operationmodecontrolcapability)*
-
-Status attributes managed by this node:
-
-- PresetSelectionStateAttribute
-
-##### Mode (`preset`)
-
-*Property, readable, settable, retained*
-
-This handle allows setting the mode. It accepts the preset payloads specified in `$format` or in the HAss json attributes.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/OperationModeControlCapability/preset`
-- Set topic: `<TOPIC PREFIX>/<IDENTIFIER>/OperationModeControlCapability/preset/set`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `mop`, `vacuum`, `vacuum_and_mop`, `vacuum_then_mop`)
-
-{% alert "warning" %}Some information contained in this document may not be exactly what is sent or expected by actual robots, since different vendors have different implementations. Refer to the table below.
-
-| What | Reason |
-|------|--------|
-| Enum payloads | Different robot models have different mode presets. Always check `$format`/`json_attributes` during startup. |
-{% endalert %}
-
-Sample value:
-
-```
-vacuum
-```
-
-Home Assistant components controlled by this property:
-
-- Mode ([`select.mqtt`](https://www.home-assistant.io/integrations/select.mqtt/))
-
-
-
-
-
-#### Pet Obstacle Avoidance (`PetObstacleAvoidanceControlCapability`)
-
-*Node, capability: [PetObstacleAvoidanceControlCapability](/pages/usage/capabilities-overview/#petobstacleavoidancecontrolcapability)*
-
-**Note:** This is an optional exposed capability handle and thus will only be available via MQTT if enabled in the Valetudo configuration.
-
-##### Pet Obstacle Avoidance (`enabled`)
-
-*Property, readable, settable, retained*
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/PetObstacleAvoidanceControlCapability/enabled`
-- Set topic: `<TOPIC PREFIX>/<IDENTIFIER>/PetObstacleAvoidanceControlCapability/enabled/set`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `ON`, `OFF`)
-
-Sample value:
-
-```
-ON
-```
-
-Home Assistant components controlled by this property:
-
-- Pet Obstacle Avoidance ([`switch.mqtt`](https://www.home-assistant.io/integrations/switch.mqtt/))
 
 
 
@@ -778,45 +555,6 @@ Home Assistant components controlled by this property:
 
 
 
-#### Water control (`WaterUsageControlCapability`)
-
-*Node, capability: [WaterUsageControlCapability](/pages/usage/capabilities-overview/#waterusagecontrolcapability)*
-
-Status attributes managed by this node:
-
-- PresetSelectionStateAttribute
-
-##### Water (`preset`)
-
-*Property, readable, settable, retained*
-
-This handle allows setting the water. It accepts the preset payloads specified in `$format` or in the HAss json attributes.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/WaterUsageControlCapability/preset`
-- Set topic: `<TOPIC PREFIX>/<IDENTIFIER>/WaterUsageControlCapability/preset/set`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `off`, `min`, `low`, `medium`, `high`, `max`)
-
-{% alert "warning" %}Some information contained in this document may not be exactly what is sent or expected by actual robots, since different vendors have different implementations. Refer to the table below.
-
-| What | Reason |
-|------|--------|
-| Enum payloads | Different robot models have different water presets. Always check `$format`/`json_attributes` during startup. |
-{% endalert %}
-
-Sample value:
-
-```
-min
-```
-
-Home Assistant components controlled by this property:
-
-- Water ([`select.mqtt`](https://www.home-assistant.io/integrations/select.mqtt/))
-
-
-
-
-
 #### Wi-Fi configuration (`WifiConfigurationCapability`)
 
 *Node, capability: [WifiConfigurationCapability](/pages/usage/capabilities-overview/#wificonfigurationcapability)*
@@ -865,7 +603,7 @@ Sample value:
 Sample value:
 
 ```json
--23
+-72
 ```
 
 
@@ -1010,11 +748,11 @@ Sample value:
 
 ```json
 {
-  "3fab7eb3-7bee-4455-a3b8-c4357dab59b6": {
+  "23e60558-c286-4bb7-b499-b4e00c6b3bb6": {
     "__class": "ErrorStateValetudoEvent",
     "metaData": {},
-    "id": "3fab7eb3-7bee-4455-a3b8-c4357dab59b6",
-    "timestamp": "2026-04-12T14:24:08.240Z",
+    "id": "23e60558-c286-4bb7-b499-b4e00c6b3bb6",
+    "timestamp": "2026-12-30T15:30:06.959Z",
     "processed": false,
     "message": "This is an error message"
   },
@@ -1022,21 +760,14 @@ Sample value:
     "__class": "PendingMapChangeValetudoEvent",
     "metaData": {},
     "id": "pending_map_change",
-    "timestamp": "2026-04-12T14:24:08.240Z",
+    "timestamp": "2026-12-30T15:30:06.958Z",
     "processed": false
   },
-  "mop_attachment_reminder": {
-    "__class": "MopAttachmentReminderValetudoEvent",
-    "metaData": {},
-    "id": "mop_attachment_reminder",
-    "timestamp": "2026-04-12T14:24:08.240Z",
-    "processed": false
-  },
-  "c936b4d3-5b3e-4e2e-8c7d-1b82930bb53a": {
+  "fcf6d7c8-2a54-4fef-9315-b5ae37b7eede": {
     "__class": "DustBinFullValetudoEvent",
     "metaData": {},
-    "id": "c936b4d3-5b3e-4e2e-8c7d-1b82930bb53a",
-    "timestamp": "2026-04-12T14:24:08.240Z",
+    "id": "fcf6d7c8-2a54-4fef-9315-b5ae37b7eede",
+    "timestamp": "2026-12-30T15:30:06.958Z",
     "processed": false
   }
 }
@@ -1072,79 +803,6 @@ Sample payload for a dismissible event (e.g. an ErrorStateValetudoEvent):
 
 
 ### Status <a id="status" />
-
-#### Attachment state (`AttachmentStateAttribute`)
-
-*Node*
-
-Status attributes managed by this node:
-
-- AttachmentStateAttribute
-
-##### Dust bin (`dustbin`)
-
-*Property, readable, retained*
-
-This handle reports whether the dust bin attachment is installed.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/AttachmentStateAttribute/dustbin`
-- Data type: [boolean](https://homieiot.github.io/specification/#boolean)
-
-Sample value:
-
-```json
-true
-```
-
-Home Assistant components controlled by this property:
-
-- Dust bin Attachment ([`binary_sensor.mqtt`](https://www.home-assistant.io/integrations/binary_sensor.mqtt/))
-
-
-
-##### Mop (`mop`)
-
-*Property, readable, retained*
-
-This handle reports whether the mop attachment is installed.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/AttachmentStateAttribute/mop`
-- Data type: [boolean](https://homieiot.github.io/specification/#boolean)
-
-Sample value:
-
-```json
-false
-```
-
-Home Assistant components controlled by this property:
-
-- Mop Attachment ([`binary_sensor.mqtt`](https://www.home-assistant.io/integrations/binary_sensor.mqtt/))
-
-
-
-##### Water tank (`watertank`)
-
-*Property, readable, retained*
-
-This handle reports whether the water tank attachment is installed.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/AttachmentStateAttribute/watertank`
-- Data type: [boolean](https://homieiot.github.io/specification/#boolean)
-
-Sample value:
-
-```json
-true
-```
-
-Home Assistant components controlled by this property:
-
-- Water tank Attachment ([`binary_sensor.mqtt`](https://www.home-assistant.io/integrations/binary_sensor.mqtt/))
-
-
-
-
 
 #### Battery state (`BatteryStateAttribute`)
 
@@ -1185,129 +843,6 @@ Sample value:
 ```
 charging
 ```
-
-
-
-
-
-#### Dock Component state (`DockComponentStateAttribute`)
-
-*Node*
-
-Status attributes managed by this node:
-
-- DockComponentStateAttribute
-
-##### Detergent (`detergent`)
-
-*Property, readable, retained*
-
-This handle reports the state of the detergent Dock Component.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/DockComponentStateAttribute/detergent`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `ok`, `missing`, `empty`, `full`, `unknown`)
-
-Sample value:
-
-```
-ok
-```
-
-Home Assistant components controlled by this property:
-
-- Detergent Dock Component ([`sensor.mqtt`](https://www.home-assistant.io/integrations/sensor.mqtt/))
-
-
-
-##### Dustbag (`dustbag`)
-
-*Property, readable, retained*
-
-This handle reports the state of the dustbag Dock Component.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/DockComponentStateAttribute/dustbag`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `ok`, `missing`, `empty`, `full`, `unknown`)
-
-Sample value:
-
-```
-ok
-```
-
-Home Assistant components controlled by this property:
-
-- Dustbag Dock Component ([`sensor.mqtt`](https://www.home-assistant.io/integrations/sensor.mqtt/))
-
-
-
-##### Freshwater (`water_tank_clean`)
-
-*Property, readable, retained*
-
-This handle reports the state of the freshwater Dock Component.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/DockComponentStateAttribute/water_tank_clean`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `ok`, `missing`, `empty`, `full`, `unknown`)
-
-Sample value:
-
-```
-ok
-```
-
-Home Assistant components controlled by this property:
-
-- Freshwater Dock Component ([`sensor.mqtt`](https://www.home-assistant.io/integrations/sensor.mqtt/))
-
-
-
-##### Wastewater (`water_tank_dirty`)
-
-*Property, readable, retained*
-
-This handle reports the state of the wastewater Dock Component.
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/DockComponentStateAttribute/water_tank_dirty`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `ok`, `missing`, `empty`, `full`, `unknown`)
-
-Sample value:
-
-```
-ok
-```
-
-Home Assistant components controlled by this property:
-
-- Wastewater Dock Component ([`sensor.mqtt`](https://www.home-assistant.io/integrations/sensor.mqtt/))
-
-
-
-
-
-#### Dock state (`DockStatusStateAttribute`)
-
-*Node*
-
-Status attributes managed by this node:
-
-- DockStatusStateAttribute
-
-##### Status (`status`)
-
-*Property, readable, retained*
-
-- Read topic: `<TOPIC PREFIX>/<IDENTIFIER>/DockStatusStateAttribute/status`
-- Data type: [enum](https://homieiot.github.io/specification/#enum) (allowed payloads: `error`, `idle`, `pause`, `emptying`, `cleaning`, `drying`)
-
-Sample value:
-
-```
-idle
-```
-
-Home Assistant components controlled by this property:
-
-- Dock Status ([`sensor.mqtt`](https://www.home-assistant.io/integrations/sensor.mqtt/))
 
 
 

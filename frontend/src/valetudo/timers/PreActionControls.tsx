@@ -20,7 +20,7 @@ const PresetSelectionPreActionControl: FunctionComponent<{
     params: Record<string, unknown>,
     setParams(valid: boolean, hasParams: boolean, newParams: Record<string, unknown>): void,
 
-    capability: Capability.FanSpeedControl | Capability.WaterUsageControl | Capability.OperationModeControl,
+    capability: Capability.FanSpeedControl,
     label: string
 }> = ({
     wasEnabled,
@@ -147,40 +147,6 @@ export const FanSpeedControlPreActionControl: FunctionComponent<TimerPreActionCo
 
             capability={Capability.FanSpeedControl}
             label={"Set Fan to"}
-        />
-    );
-};
-
-export const WaterUsageControlPreActionControl: FunctionComponent<TimerPreActionControlProps> = ({
-    wasEnabled,
-    params,
-    setParams
-}) => {
-    return (
-        <PresetSelectionPreActionControl
-            wasEnabled={wasEnabled}
-            params={params}
-            setParams={setParams}
-
-            capability={Capability.WaterUsageControl}
-            label={"Set Water to"}
-        />
-    );
-};
-
-export const OperationModeControlPreActionControl: FunctionComponent<TimerPreActionControlProps> = ({
-    wasEnabled,
-    params,
-    setParams
-}) => {
-    return (
-        <PresetSelectionPreActionControl
-            wasEnabled={wasEnabled}
-            params={params}
-            setParams={setParams}
-
-            capability={Capability.OperationModeControl}
-            label={"Set Mode to"}
         />
     );
 };

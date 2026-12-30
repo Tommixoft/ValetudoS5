@@ -56,9 +56,6 @@
           "updater": {
             "$ref": "#/components/schemas/UpdaterConfigDTO"
           },
-          "duststreaming": {
-            "$ref": "#/components/schemas/DuststreamingConfigDTO"
-          },
           "timers": {
             "type": "object"
           },
@@ -228,6 +225,7 @@
           },
           "optionalExposedCapabilities": {
             "type": "array",
+            "description": "The list also contains capabilities that the S5 doesn't have. They have to stay, as unknown values would reset the whole configuration",
             "items": {
               "type": "string",
               "enum": [
@@ -297,18 +295,6 @@
         }
       },
       "NetworkAdvertisementConfigDTO": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "enabled"
-        ],
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          }
-        }
-      },
-      "DuststreamingConfigDTO": {
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -441,9 +427,7 @@
                 "type": {
                   "type": "string",
                   "enum": [
-                    "fan_speed_control",
-                    "water_usage_control",
-                    "operation_mode_control"
+                    "fan_speed_control"
                   ]
                 },
                 "params": {

@@ -70,9 +70,6 @@
     "oobe": {
         "welcomeDialogDismissed": false
     },
-    "duststreaming": {
-        "enabled": false
-    },
     "valetudo": {
         "customizations": {
             "friendlyName": ""

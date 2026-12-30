@@ -7,10 +7,9 @@ import { useKonamiCode } from "./useKonamiCode";
 
 interface KeyboardInputProps {
     enabled: boolean;
-    highResSupported: boolean;
 }
 
-export function KeyboardInput({ enabled, highResSupported }: KeyboardInputProps) {
+export function KeyboardInput({ enabled }: KeyboardInputProps) {
     const { enqueueSnackbar, closeSnackbar } = useSnackbar();
 
     const handleKonamiUnlock = useCallback(() => {
@@ -55,29 +54,15 @@ export function KeyboardInput({ enabled, highResSupported }: KeyboardInputProps)
                 axisX += 1;
             }
 
-            if (highResSupported) {
-                if (axisY !== 0 || axisX !== 0) {
-                    const dist = Math.sqrt(axisX * axisX + axisY * axisY);
-                    const normalizedX = axisX / dist;
-                    const normalizedY = axisY / dist;
-                    const velocity = normalizedY;
-                    const angle = normalizedX * 120;
-                    updateState({ velocity: velocity, angle: angle });
-                } else {
-                    resetState();
-                }
+            if (axisY !== 0 || axisX !== 0) {
+                const dist = Math.sqrt(axisX * axisX + axisY * axisY);
+                const normalizedX = axisX / dist;
+                const normalizedY = axisY / dist;
+                const velocity = normalizedY;
+                const angle = normalizedX * 120;
+                updateState({ velocity: velocity, angle: angle });
             } else {
-                if (axisY > 0) {
-                    updateState({ velocity: 1, angle: 0 });
-                } else if (axisY < 0) {
-                    updateState({ velocity: -1, angle: 0 });
-                } else if (axisX < 0) {
-                    updateState({ velocity: 0, angle: -120 });
-                } else if (axisX > 0) {
-                    updateState({ velocity: 0, angle: 120 });
-                } else {
-                    resetState();
-                }
+                resetState();
             }
         };
 
@@ -145,7 +130,7 @@ export function KeyboardInput({ enabled, highResSupported }: KeyboardInputProps)
             window.removeEventListener("blur", handleBlur);
             keysRef.current.clear();
         };
-    }, [enabled, highResSupported, updateState, resetState]);
+    }, [enabled, updateState, resetState]);
 
     return null;
 }

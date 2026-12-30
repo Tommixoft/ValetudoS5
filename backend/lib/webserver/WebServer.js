@@ -11,7 +11,6 @@ const Logger = require("../Logger");
 
 const notFoundPages = require("./res/404");
 
-const KillswitchRouter = require("./KillswitchRouter");
 const Middlewares = require("./middlewares");
 const RobotRouter = require("./RobotRouter");
 const ValetudoRouter = require("./ValetudoRouter");
@@ -74,12 +73,6 @@ class WebServer {
 
         this.app.use(Middlewares.EggTermMiddleware);
 
-        // Intentionally bypasses auth
-        this.app.use(
-            "/_killswitch",
-            new KillswitchRouter({robot: this.robot}).getRouter()
-        );
-
         const authMiddleware = this.createAuthMiddleware();
         const dynamicAuth = dynamicMiddleware.create([]);
         this.app.use(dynamicAuth.handle());
@@ -130,7 +123,7 @@ class WebServer {
         }
 
         this.robotRouter = new RobotRouter({robot: this.robot, validator: this.validator});
-        this.valetudoRouter = new ValetudoRouter({config: this.config, robot: this.robot, validator: this.validator});
+        this.valetudoRouter = new ValetudoRouter({config: this.config, validator: this.validator});
 
         this.app.use("/api/v2/robot/", this.robotRouter.getRouter());
 

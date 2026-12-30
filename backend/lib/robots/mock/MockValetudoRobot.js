@@ -1,13 +1,10 @@
 const capabilities = require("./capabilities");
 const DustBinFullValetudoEvent = require("../../valetudo_events/events/DustBinFullValetudoEvent");
-const entities = require("../../entities");
 const ErrorStateValetudoEvent = require("../../valetudo_events/events/ErrorStateValetudoEvent");
-const MopAttachmentReminderValetudoEvent = require("../../valetudo_events/events/MopAttachmentReminderValetudoEvent");
 const PendingMapChangeValetudoEvent = require("../../valetudo_events/events/PendingMapChangeValetudoEvent");
 const Tools = require("../../utils/Tools");
 const ValetudoRobot = require("../../core/ValetudoRobot");
 const { MapLayer, PointMapEntity, ValetudoMap } = require("../../entities/map");
-const stateAttrs = entities.state.attributes;
 
 class MockValetudoRobot extends ValetudoRobot {
     /**
@@ -25,44 +22,26 @@ class MockValetudoRobot extends ValetudoRobot {
         this.registerCapability(new capabilities.MockConsumableMonitoringCapability({robot: this}));
         this.registerCapability(new capabilities.MockDoNotDisturbCapability({robot: this}));
         this.registerCapability(new capabilities.MockFanSpeedControlCapability({robot: this}));
-        this.registerCapability(new capabilities.MockWaterUsageControlCapability({robot: this}));
         this.registerCapability(new capabilities.MockSpeakerVolumeControlCapability({robot: this}));
         this.registerCapability(new capabilities.MockSpeakerTestCapability({robot: this}));
-        this.registerCapability(new capabilities.MockKeyLockCapability({robot: this}));
-        this.registerCapability(new capabilities.MockObstacleAvoidanceControlCapability({robot: this}));
         this.registerCapability(new capabilities.MockLocateCapability({robot: this}));
         this.registerCapability(new capabilities.MockWifiConfigurationCapability({robot: this}));
         this.registerCapability(new capabilities.MockWifiScanCapability({robot: this}));
         this.registerCapability(new capabilities.MockGoToLocationCapability({robot: this}));
         this.registerCapability(new capabilities.MockMapResetCapability({robot: this}));
         this.registerCapability(new capabilities.MockPersistentMapControlCapability({robot: this}));
-        this.registerCapability(new capabilities.MockPendingMapChangeHandlingCapability({robot: this}));
         this.registerCapability(new capabilities.MockMapSegmentationCapability({robot: this}));
         this.registerCapability(new capabilities.MockZoneCleaningCapability({robot: this}));
-        this.registerCapability(new capabilities.MockAutoEmptyDockManualTriggerCapability({robot: this}));
-        this.registerCapability(new capabilities.MockAutoEmptyDockAutoEmptyIntervalControlCapability({robot: this}));
-        this.registerCapability(new capabilities.MockMappingPassCapability({robot: this}));
         this.registerCapability(new capabilities.MockVoicePackManagementCapability({robot: this}));
-        this.registerCapability(new capabilities.MockManualControlCapability({robot: this}));
+        this.registerCapability(new capabilities.MockHighResolutionManualControlCapability({robot: this}));
         this.registerCapability(new capabilities.MockCurrentStatisticsCapability({robot: this}));
         this.registerCapability(new capabilities.MockTotalStatisticsCapability({robot: this}));
-        this.registerCapability(new capabilities.MockOperationModeControlCapability({robot: this}));
-        this.registerCapability(new capabilities.MockPetObstacleAvoidanceControlCapability({robot: this}));
-        this.registerCapability(new capabilities.MockCollisionAvoidantNavigationControlCapability({robot: this}));
-        this.registerCapability(new capabilities.MockCarpetSensorModeControlCapability({robot: this}));
-        this.registerCapability(new capabilities.MockMopDockCleanManualTriggerCapability({robot: this}));
-        this.registerCapability(new capabilities.MockMopDockDryManualTriggerCapability({robot: this}));
 
         // Raise events to make them visible in the UI
         options.valetudoEventStore.raise(new DustBinFullValetudoEvent({}));
-        options.valetudoEventStore.raise(new MopAttachmentReminderValetudoEvent({}));
         options.valetudoEventStore.raise(new PendingMapChangeValetudoEvent({}));
         options.valetudoEventStore.raise(new ErrorStateValetudoEvent({
             message: "This is an error message"
-        }));
-
-        this.state.upsertFirstMatchingAttribute(new entities.state.attributes.DockStatusStateAttribute({
-            value: entities.state.attributes.DockStatusStateAttribute.VALUE.IDLE
         }));
     }
 
@@ -72,26 +51,6 @@ class MockValetudoRobot extends ValetudoRobot {
 
     getModelName() {
         return "MockValetudoRobot";
-    }
-
-    getModelDetails() {
-        return Object.assign(
-            {},
-            super.getModelDetails(),
-            {
-                supportedAttachments: [
-                    stateAttrs.AttachmentStateAttribute.TYPE.DUSTBIN,
-                    stateAttrs.AttachmentStateAttribute.TYPE.WATERTANK,
-                    stateAttrs.AttachmentStateAttribute.TYPE.MOP,
-                ],
-                supportedDockComponents: [
-                    stateAttrs.DockComponentStateAttribute.TYPE.WATER_TANK_CLEAN,
-                    stateAttrs.DockComponentStateAttribute.TYPE.WATER_TANK_DIRTY,
-                    stateAttrs.DockComponentStateAttribute.TYPE.DETERGENT,
-                    stateAttrs.DockComponentStateAttribute.TYPE.DUSTBAG,
-                ]
-            }
-        );
     }
 
     /**
@@ -144,9 +103,6 @@ class MockValetudoRobot extends ValetudoRobot {
             }
         };
         this.state.map = new ValetudoMap({
-            metaData: {
-                pendingMapChange: true,
-            },
             size: {
                 x: this.mockMap.size,
                 y: this.mockMap.size

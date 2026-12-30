@@ -28,9 +28,6 @@ export interface MapProps {
 
 export interface MapState {
     selectedSegmentIds: Array<string>,
-    dialogOpen: boolean,
-    dialogTitle: string,
-    dialogBody: string | React.ReactElement,
 }
 
 export const usePendingMapAction = create<{
@@ -90,9 +87,6 @@ abstract class BaseMap<P, S> extends React.Component<P & MapProps, S & MapState 
 
         this.state = {
             selectedSegmentIds: [] as Array<string>,
-            dialogOpen: false,
-            dialogTitle: "Hello World",
-            dialogBody: "This should never be visible",
         } as Readonly<S & MapState>;
 
 
@@ -383,18 +377,6 @@ abstract class BaseMap<P, S> extends React.Component<P & MapProps, S & MapState 
                 drawRequested = true;
             }
 
-            if (result.openDialog) {
-                this.setState(prevState => {
-                    return {
-                        ...prevState,
-
-                        dialogOpen: true,
-                        dialogTitle: result.openDialog!.title,
-                        dialogBody: result.openDialog!.body
-                    };
-                });
-            }
-
             if (result.stopPropagation) {
                 if (result.deleteMe === true) {
                     this.structureManager.removeClientStructure(structure);
@@ -420,18 +402,6 @@ abstract class BaseMap<P, S> extends React.Component<P & MapProps, S & MapState 
 
             if (result.requestDraw === true) {
                 drawRequested = true;
-            }
-
-            if (result.openDialog) {
-                this.setState(prevState => {
-                    return {
-                        ...prevState,
-
-                        dialogOpen: true,
-                        dialogTitle: result.openDialog!.title,
-                        dialogBody: result.openDialog!.body
-                    };
-                });
             }
 
             if (result.stopPropagation) {

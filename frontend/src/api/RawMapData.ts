@@ -17,8 +17,6 @@ export interface RawMapEntity {
 
 export interface RawMapEntityMetaData {
     angle?: number;
-    label?: string;
-    id?: string;
 }
 
 export interface RawMapLayer {
@@ -45,7 +43,6 @@ export interface RawMapLayerMetaData {
     segmentId?: string;
     name?: string;
     active?: boolean;
-    material?: RawMapLayerMaterial
 }
 
 export enum RawMapLayerType {
@@ -54,32 +51,16 @@ export enum RawMapLayerType {
     Wall = "wall",
 }
 
-export enum RawMapLayerMaterial {
-    Generic = "generic",
-    Tile = "tile",
-    Wood = "wood",
-    WoodHorizontal = "wood_horizontal",
-    WoodVertical = "wood_vertical",
-    Carpet = "carpet",
-    CarpetLow = "carpet_low",
-    CarpetHigh = "carpet_high"
-}
-
 export enum RawMapEntityType {
     ChargerLocation = "charger_location",
     RobotPosition = "robot_position",
     GoToTarget = "go_to_target",
-    Obstacle = "obstacle",
     Path = "path",
     PredictedPath = "predicted_path",
     VirtualWall = "virtual_wall",
     NoGoArea = "no_go_area",
     NoMopArea = "no_mop_area",
     ActiveZone = "active_zone",
-    Carpet = "carpet",
-    Threshold = "threshold",
-    Curtain = "curtain",
-    Ramp = "ramp",
 }
 
 export interface RawMapDataMetaData {

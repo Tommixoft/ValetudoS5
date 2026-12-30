@@ -8,7 +8,6 @@ const Logger = require("../Logger");
 const NotImplementedError = require("./NotImplementedError");
 const Semaphore = require("semaphore");
 const Tools = require("../utils/Tools");
-const ValetudoBasedCapability = require("./capabilities/ValetudoBasedCapability");
 const {StatusStateAttribute} = require("../entities/state/attributes");
 
 /**
@@ -42,21 +41,6 @@ class ValetudoRobot {
         this.postActiveStateMapPollCooldownCredits = 0;
 
         this.initInternalSubscriptions();
-
-
-        const modelDetails = this.getModelDetails();
-        for (const attachmentType of modelDetails.supportedAttachments) {
-            this.state.upsertFirstMatchingAttribute(new entities.state.attributes.AttachmentStateAttribute({
-                type: attachmentType,
-                attached: false
-            }));
-        }
-        for (const dockComponentType of modelDetails.supportedDockComponents) {
-            this.state.upsertFirstMatchingAttribute(new entities.state.attributes.DockComponentStateAttribute({
-                type: dockComponentType,
-                value: entities.state.attributes.DockComponentStateAttribute.VALUE.UNKNOWN
-            }));
-        }
     }
 
     /**
@@ -256,11 +240,7 @@ class ValetudoRobot {
 
 
     async shutdown() {
-        for (const capability of Object.values(this.capabilities)) {
-            if (capability instanceof ValetudoBasedCapability) {
-                await capability.shutdown();
-            }
-        }
+        //intentional
     }
 
     getManufacturer() {
@@ -272,16 +252,9 @@ class ValetudoRobot {
     }
 
     /**
-     * @typedef {object} ModelDetails
-     * @property {Array<import("../entities/state/attributes/AttachmentStateAttribute").AttachmentStateAttributeType>} supportedAttachments
-     * @property {Array<import("../entities/state/attributes/DockComponentStateAttribute").DockComponentStateAttributeType>} supportedDockComponents
-     */
-
-    /**
-     * This method may be overridden to return model-specific details
-     * such as which types of attachments to expect in the state
+     * The S5 reports neither, but other apps that use the API expect both lists to exist
      *
-     * @returns {ModelDetails}
+     * @returns {{supportedAttachments: Array<string>, supportedDockComponents: Array<string>}}
      */
     getModelDetails() {
         return {

@@ -128,8 +128,6 @@ class PresetSelectionCapabilityMqttHandle extends CapabilityMqttHandle {
 
 const CAPABILITIES_TO_FRIENDLY_NAME_MAPPING = {
     [capabilities.FanSpeedControlCapability.TYPE]: "Fan",
-    [capabilities.WaterUsageControlCapability.TYPE]: "Water",
-    [capabilities.OperationModeControlCapability.TYPE]: "Mode",
 };
 
 const CAPABILITIES_TO_STATE_ATTR_MAPPING = {
@@ -137,20 +135,10 @@ const CAPABILITIES_TO_STATE_ATTR_MAPPING = {
         attributeClass: stateAttrs.PresetSelectionStateAttribute.name,
         attributeType: stateAttrs.PresetSelectionStateAttribute.TYPE.FAN_SPEED
     },
-    [capabilities.WaterUsageControlCapability.TYPE]: {
-        attributeClass: stateAttrs.PresetSelectionStateAttribute.name,
-        attributeType: stateAttrs.PresetSelectionStateAttribute.TYPE.WATER_GRADE
-    },
-    [capabilities.OperationModeControlCapability.TYPE]: {
-        attributeClass: stateAttrs.PresetSelectionStateAttribute.name,
-        attributeType: stateAttrs.PresetSelectionStateAttribute.TYPE.OPERATION_MODE
-    },
 };
 
 const CAPABILITIES_TO_ICON_MAPPING = {
     [capabilities.FanSpeedControlCapability.TYPE]: "mdi:fan",
-    [capabilities.WaterUsageControlCapability.TYPE]: "mdi:water-pump",
-    [capabilities.OperationModeControlCapability.TYPE]: "mdi:developer-board",
 };
 
 module.exports = PresetSelectionCapabilityMqttHandle;

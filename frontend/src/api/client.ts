@@ -2,19 +2,7 @@ import axios from "axios";
 import { RawMapData } from "./RawMapData";
 import {PresetSelectionState, PresetValue, RobotAttribute} from "./RawRobotState";
 import {
-    AutoEmptyDockAutoEmptyDuration,
-    AutoEmptyDockAutoEmptyDurationControlProperties,
-    AutoEmptyDockAutoEmptyDurationPayload,
-    AutoEmptyDockAutoEmptyInterval,
-    AutoEmptyDockAutoEmptyIntervalPayload,
-    AutoEmptyDockAutoEmptyIntervalProperties,
     Capability,
-    CarpetSensorMode,
-    CarpetSensorModeControlProperties,
-    CarpetSensorModePayload,
-    CleanRoute,
-    CleanRouteControlProperties,
-    CleanRoutePayload,
     CombinedVirtualRestrictionsProperties,
     CombinedVirtualRestrictionsUpdateRequestParameters,
     ConsumableId,
@@ -24,22 +12,11 @@ import {
     HighResolutionManualControlInteraction,
     HTTPBasicAuthConfiguration,
     LogLevelResponse,
-    ManualControlInteraction,
-    ManualControlProperties,
-    MapAnnotationsProperties,
     MapSegmentationActionRequestParameters,
     MapSegmentationProperties,
     MapSegmentEditJoinRequestParameters,
     MapSegmentEditSplitRequestParameters,
-    MapSegmentMaterialControlProperties,
-    MapSegmentMaterialControlRequestParameters,
     MapSegmentRenameRequestParameters,
-    MopDockMopDryingDuration,
-    MopDockMopDryingTimeControlProperties,
-    MopDockMopDryingTimePayload,
-    MopDockMopWashTemperature,
-    MopDockMopWashTemperaturePayload,
-    MopDockMopWashTemperatureProperties,
     MQTTConfiguration,
     MQTTProperties,
     MQTTStatus,
@@ -47,9 +24,6 @@ import {
     NetworkAdvertisementProperties,
     NTPClientConfiguration,
     NTPClientStatus,
-    ObstacleImagesProperties,
-    DuststreamingProperties,
-    DuststreamingConfiguration,
     Point,
     Quirk,
     RobotInformation,
@@ -76,7 +50,6 @@ import {
     ValetudoEvent,
     ValetudoEventInteractionContext,
     ValetudoInformation,
-    ValetudoMapAnnotation,
     ValetudoVersion,
     ValetudoWifiNetwork,
     VoicePackManagementCommand,
@@ -242,7 +215,7 @@ export const subscribeToStateAttributes = (
 };
 
 export const fetchPresetSelections = async (
-    capability: Capability.FanSpeedControl | Capability.WaterUsageControl | Capability.OperationModeControl
+    capability: Capability.FanSpeedControl
 ): Promise<Array<PresetValue>> => {
     return valetudoAPI
         .get<PresetSelectionState["value"][]>(
@@ -254,7 +227,7 @@ export const fetchPresetSelections = async (
 };
 
 export const updatePresetSelection = async (
-    capability: Capability.FanSpeedControl | Capability.WaterUsageControl | Capability.OperationModeControl,
+    capability: Capability.FanSpeedControl,
     level: PresetSelectionState["value"]
 ): Promise<void> => {
     await valetudoAPI.put(`/robot/capabilities/${capability}/preset`, {
@@ -379,39 +352,9 @@ export const sendRenameSegmentCommand = async (
     );
 };
 
-export const sendSetSegmentMaterialCommand = async (parameters: MapSegmentMaterialControlRequestParameters): Promise<void> => {
-    return valetudoAPI
-        .put(`/robot/capabilities/${Capability.MapSegmentMaterialControl}`, {
-            action: "set_material",
-            segment_id: parameters.segment_id,
-            material: parameters.material
-        })
-        .then(({status}) => {
-            if (status !== 200) {
-                throw new Error("Could not set segment material");
-            }
-        });
-};
-
-export const fetchMapSegmentMaterialControlProperties = async (): Promise<MapSegmentMaterialControlProperties> => {
-    return valetudoAPI
-        .get<MapSegmentMaterialControlProperties>(
-            `/robot/capabilities/${Capability.MapSegmentMaterialControl}/properties`
-        )
-        .then(({data}) => {
-            return data;
-        });
-};
-
 export const sendLocateCommand = async (): Promise<void> => {
     await valetudoAPI.put(`/robot/capabilities/${Capability.Locate}`, {
         action: "locate",
-    });
-};
-
-export const sendAutoEmptyDockManualTriggerCommand = async (): Promise<void> => {
-    await valetudoAPI.put(`/robot/capabilities/${Capability.AutoEmptyDockManualTrigger}`, {
-        action: "trigger",
     });
 };
 
@@ -748,18 +691,6 @@ export const sendMapReset = async (): Promise<void> => {
         });
 };
 
-export const sendStartMappingPass = async (): Promise<void> => {
-    await valetudoAPI
-        .put(`/robot/capabilities/${Capability.MappingPass}`, {
-            action: "start_mapping"
-        })
-        .then(({ status }) => {
-            if (status !== 200) {
-                throw new Error("Could not start the mapping pass");
-            }
-        });
-};
-
 export const fetchSpeakerVolumeState = async (): Promise<SpeakerVolumeState> => {
     return valetudoAPI
         .get<SpeakerVolumeState>(`/robot/capabilities/${Capability.SpeakerVolumeControl}`)
@@ -805,18 +736,6 @@ export const sendSpeakerTestCommand = async (): Promise<void> => {
     });
 };
 
-export const fetchKeyLockState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.KeyLock}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendKeyLockEnable = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.KeyLock, enable);
-};
-
 export const fetchCarpetModeState = async (): Promise<SimpleToggleState> => {
     return valetudoAPI
         .get<SimpleToggleState>(`/robot/capabilities/${Capability.CarpetModeControl}`)
@@ -828,43 +747,6 @@ export const fetchCarpetModeState = async (): Promise<SimpleToggleState> => {
 export const sendCarpetModeEnable = async (enable: boolean): Promise<void> => {
     await sendToggleMutation(Capability.CarpetModeControl, enable);
 };
-
-export const fetchObstacleAvoidanceControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.ObstacleAvoidanceControl}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendObstacleAvoidanceControlState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.ObstacleAvoidanceControl, enable);
-};
-
-export const fetchPetObstacleAvoidanceControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.PetObstacleAvoidanceControl}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendPetObstacleAvoidanceControlState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.PetObstacleAvoidanceControl, enable);
-};
-
-export const fetchCollisionAvoidantNavigationControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.CollisionAvoidantNavigation}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendCollisionAvoidantNavigationControlState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.CollisionAvoidantNavigation, enable);
-};
-
 
 export const fetchDoNotDisturbConfiguration = async (): Promise<DoNotDisturbConfiguration> => {
     return valetudoAPI
@@ -900,7 +782,6 @@ export const fetchWifiConfigurationProperties = async (): Promise<WifiConfigurat
         });
 };
 
-
 export const sendWifiConfiguration = async (configuration: WifiConfiguration): Promise<void> => {
     await valetudoAPI
         .put(`/robot/capabilities/${Capability.WifiConfiguration}`, configuration)
@@ -916,32 +797,6 @@ export const fetchWifiScan = async (): Promise<Array<ValetudoWifiNetwork>> => {
         .get<Array<ValetudoWifiNetwork>>(`/robot/capabilities/${Capability.WifiScan}`)
         .then(({ data }) => {
             return data;
-        });
-};
-
-export const fetchManualControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.ManualControl}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const fetchManualControlProperties = async (): Promise<ManualControlProperties> => {
-    return valetudoAPI
-        .get<ManualControlProperties>(`/robot/capabilities/${Capability.ManualControl}/properties`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendManualControlInteraction = async (interaction: ManualControlInteraction): Promise<void> => {
-    await valetudoAPI
-        .put(`/robot/capabilities/${Capability.ManualControl}`, interaction)
-        .then(({ status }) => {
-            if (status !== 200) {
-                throw new Error("Could not send manual control interaction");
-            }
         });
 };
 
@@ -1137,78 +992,6 @@ export const fetchRobotProperties = async (): Promise<RobotProperties> => {
         });
 };
 
-export type MopDockCleanManualTriggerCommand = "start" | "stop";
-export const sendMopDockCleanManualTriggerCommand = async (
-    command: MopDockCleanManualTriggerCommand
-): Promise<void> => {
-    await valetudoAPI.put(
-        `/robot/capabilities/${Capability.MopDockCleanManualTrigger}`,
-        {
-            action: command,
-        }
-    );
-};
-
-export type MopDockDryManualTriggerCommand = "start" | "stop";
-export const sendMopDockDryManualTriggerCommand = async (
-    command: MopDockDryManualTriggerCommand
-): Promise<void> => {
-    await valetudoAPI.put(
-        `/robot/capabilities/${Capability.MopDockDryManualTrigger}`,
-        {
-            action: command,
-        }
-    );
-};
-
-export const fetchMopExtensionControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.MopExtensionControl}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendMopExtensionControlState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.MopExtensionControl, enable);
-};
-
-export const fetchCameraLightControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.CameraLightControl}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendCameraLightControlState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.CameraLightControl, enable);
-};
-
-export const fetchMopTwistControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.MopTwistControl}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendMopTwistControlState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.MopTwistControl, enable);
-};
-
-export const fetchMopExtensionFurnitureLegHandlingControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.MopExtensionFurnitureLegHandlingControl}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendMopExtensionFurnitureLegHandlingControlState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.MopExtensionFurnitureLegHandlingControl, enable);
-};
-
 export const fetchValetudoCustomizations = async (): Promise<ValetudoCustomizations> => {
     return valetudoAPI
         .get<ValetudoCustomizations>("/valetudo/config/customizations")
@@ -1224,264 +1007,5 @@ export const sendValetudoCustomizations = async (customizations: ValetudoCustomi
             if (status !== 200) {
                 throw new Error("Could not update ValetudoCustomizations");
             }
-        });
-};
-
-
-export const sendCarpetSensorMode = async (payload: CarpetSensorModePayload): Promise<void> => {
-    return valetudoAPI
-        .put(`/robot/capabilities/${Capability.CarpetSensorModeControl}`, payload)
-        .then(({status}) => {
-            if (status !== 200) {
-                throw new Error("Could not send carpet sensor mode");
-            }
-        });
-};
-
-export const fetchCarpetSensorMode = async (): Promise<CarpetSensorMode> => {
-    return valetudoAPI
-        .get<CarpetSensorModePayload>(`/robot/capabilities/${Capability.CarpetSensorModeControl}`)
-        .then(({data}) => {
-            return data.mode;
-        });
-};
-
-export const fetchCarpetSensorModeProperties = async (): Promise<CarpetSensorModeControlProperties> => {
-    return valetudoAPI
-        .get<CarpetSensorModeControlProperties>(
-            `/robot/capabilities/${Capability.CarpetSensorModeControl}/properties`
-        )
-        .then(({data}) => {
-            return data;
-        });
-};
-
-export const sendAutoEmptyDockAutoEmptyInterval = async (payload: AutoEmptyDockAutoEmptyIntervalPayload): Promise<void> => {
-    return valetudoAPI
-        .put(`/robot/capabilities/${Capability.AutoEmptyDockAutoEmptyIntervalControl}`, payload)
-        .then(({status}) => {
-            if (status !== 200) {
-                throw new Error("Could not send auto empty dock auto empty interval");
-            }
-        });
-};
-
-export const fetchAutoEmptyDockAutoEmptyInterval = async (): Promise<AutoEmptyDockAutoEmptyInterval> => {
-    return valetudoAPI
-        .get<AutoEmptyDockAutoEmptyIntervalPayload>(`/robot/capabilities/${Capability.AutoEmptyDockAutoEmptyIntervalControl}`)
-        .then(({data}) => {
-            return data.interval;
-        });
-};
-
-export const fetchAutoEmptyDockAutoEmptyIntervalProperties = async (): Promise<AutoEmptyDockAutoEmptyIntervalProperties> => {
-    return valetudoAPI
-        .get<AutoEmptyDockAutoEmptyIntervalProperties>(
-            `/robot/capabilities/${Capability.AutoEmptyDockAutoEmptyIntervalControl}/properties`
-        )
-        .then(({data}) => {
-            return data;
-        });
-};
-
-export const fetchObstacleImagesState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.ObstacleImages}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendObstacleImagesState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.ObstacleImages, enable);
-};
-
-export const fetchObstacleImagesProperties = async (): Promise<ObstacleImagesProperties> => {
-    return valetudoAPI
-        .get<ObstacleImagesProperties>(`/robot/capabilities/${Capability.ObstacleImages}/properties`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const fetchDuststreamingProperties = async (): Promise<DuststreamingProperties> => {
-    return valetudoAPI
-        .get<DuststreamingProperties>(`/robot/capabilities/${Capability.Duststreaming}/properties`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const fetchDuststreamingConfiguration = async (): Promise<DuststreamingConfiguration> => {
-    return valetudoAPI
-        .get<DuststreamingConfiguration>("/valetudo/config/duststreaming")
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendDuststreamingConfiguration = async (configuration: DuststreamingConfiguration): Promise<void> => {
-    return valetudoAPI
-        .put("/valetudo/config/duststreaming", configuration)
-        .then(({status}) => {
-            if (status !== 200) {
-                throw new Error("Could not update dust streaming configuration");
-            }
-        });
-};
-
-export const sendMopDockMopWashTemperature = async (payload: MopDockMopWashTemperaturePayload): Promise<void> => {
-    return valetudoAPI
-        .put(`/robot/capabilities/${Capability.MopDockMopWashTemperatureControl}`, payload)
-        .then(({status}) => {
-            if (status !== 200) {
-                throw new Error("Could not send mop dock mop wash temperature");
-            }
-        });
-};
-
-export const fetchMopDockMopWashTemperature = async (): Promise<MopDockMopWashTemperature> => {
-    return valetudoAPI
-        .get<MopDockMopWashTemperaturePayload>(`/robot/capabilities/${Capability.MopDockMopWashTemperatureControl}`)
-        .then(({data}) => {
-            return data.temperature;
-        });
-};
-
-export const fetchMopDockMopWashTemperatureProperties = async (): Promise<MopDockMopWashTemperatureProperties> => {
-    return valetudoAPI
-        .get<MopDockMopWashTemperatureProperties>(
-            `/robot/capabilities/${Capability.MopDockMopWashTemperatureControl}/properties`
-        )
-        .then(({data}) => {
-            return data;
-        });
-};
-
-export const fetchMopDockMopAutoDryingControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.MopDockMopAutoDryingControl}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendMopDockMopAutoDryingControlState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.MopDockMopAutoDryingControl, enable);
-};
-
-
-export const fetchMapAnnotationsProperties = async (): Promise<MapAnnotationsProperties> => {
-    return valetudoAPI
-        .get<MapAnnotationsProperties>(
-            `/robot/capabilities/${Capability.MapAnnotations}/properties`
-        )
-        .then(({data}) => {
-            return data;
-        });
-};
-
-export const sendMapAnnotationsUpdate = async (
-    mapAnnotations: Array<ValetudoMapAnnotation>
-): Promise<void> => {
-    await valetudoAPI.put(
-        `/robot/capabilities/${Capability.MapAnnotations}`,
-        mapAnnotations
-    );
-};
-
-export const fetchFloorMaterialDirectionAwareNavigationControlState = async (): Promise<SimpleToggleState> => {
-    return valetudoAPI
-        .get<SimpleToggleState>(`/robot/capabilities/${Capability.FloorMaterialDirectionAwareNavigationControl}`)
-        .then(({ data }) => {
-            return data;
-        });
-};
-
-export const sendFloorMaterialDirectionAwareNavigationControlState = async (enable: boolean): Promise<void> => {
-    await sendToggleMutation(Capability.FloorMaterialDirectionAwareNavigationControl, enable);
-};
-
-export const sendCleanRoute = async (payload: CleanRoutePayload): Promise<void> => {
-    return valetudoAPI
-        .put(`/robot/capabilities/${Capability.CleanRouteControl}`, payload)
-        .then(({status}) => {
-            if (status !== 200) {
-                throw new Error("Could not send clean route");
-            }
-        });
-};
-
-export const fetchCleanRoute = async (): Promise<CleanRoute> => {
-    return valetudoAPI
-        .get<CleanRoutePayload>(`/robot/capabilities/${Capability.CleanRouteControl}`)
-        .then(({data}) => {
-            return data.route;
-        });
-};
-
-export const fetchCleanRouteControlProperties = async (): Promise<CleanRouteControlProperties> => {
-    return valetudoAPI
-        .get<CleanRouteControlProperties>(
-            `/robot/capabilities/${Capability.CleanRouteControl}/properties`
-        )
-        .then(({data}) => {
-            return data;
-        });
-};
-
-export const sendMopDockMopDryingTime = async (payload: MopDockMopDryingTimePayload): Promise<void> => {
-    return valetudoAPI
-        .put(`/robot/capabilities/${Capability.MopDockMopDryingTimeControl}`, payload)
-        .then(({status}) => {
-            if (status !== 200) {
-                throw new Error("Could not send mop dock mop drying time");
-            }
-        });
-};
-
-export const fetchMopDockMopDryingTime = async (): Promise<MopDockMopDryingDuration> => {
-    return valetudoAPI
-        .get<MopDockMopDryingTimePayload>(`/robot/capabilities/${Capability.MopDockMopDryingTimeControl}`)
-        .then(({data}) => {
-            return data.duration;
-        });
-};
-
-export const fetchMopDockMopDryingTimeControlProperties = async (): Promise<MopDockMopDryingTimeControlProperties> => {
-    return valetudoAPI
-        .get<MopDockMopDryingTimeControlProperties>(
-            `/robot/capabilities/${Capability.MopDockMopDryingTimeControl}/properties`
-        )
-        .then(({data}) => {
-            return data;
-        });
-};
-
-export const sendAutoEmptyDockAutoEmptyDuration = async (payload: AutoEmptyDockAutoEmptyDurationPayload): Promise<void> => {
-    return valetudoAPI
-        .put(`/robot/capabilities/${Capability.AutoEmptyDockAutoEmptyDurationControl}`, payload)
-        .then(({status}) => {
-            if (status !== 200) {
-                throw new Error("Could not send auto empty dock auto empty duration");
-            }
-        });
-};
-
-export const fetchAutoEmptyDockAutoEmptyDuration = async (): Promise<AutoEmptyDockAutoEmptyDuration> => {
-    return valetudoAPI
-        .get<AutoEmptyDockAutoEmptyDurationPayload>(`/robot/capabilities/${Capability.AutoEmptyDockAutoEmptyDurationControl}`)
-        .then(({data}) => {
-            return data.duration;
-        });
-};
-
-export const fetchAutoEmptyDockAutoEmptyDurationControlProperties = async (): Promise<AutoEmptyDockAutoEmptyDurationControlProperties> => {
-    return valetudoAPI
-        .get<AutoEmptyDockAutoEmptyDurationControlProperties>(
-            `/robot/capabilities/${Capability.AutoEmptyDockAutoEmptyDurationControl}/properties`
-        )
-        .then(({data}) => {
-            return data;
         });
 };
