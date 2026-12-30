@@ -180,6 +180,12 @@ const menuTree: Array<MenuEntry | MenuSubEntry | MenuSubheader> = [
     },
     {
         kind: "MenuSubEntry",
+        route: "/options/map_management/saved_maps",
+        title: "Saved Maps",
+        parentRoute: "/options/map_management"
+    },
+    {
+        kind: "MenuSubEntry",
         route: "/options/map_management/virtual_restrictions",
         title: "Virtual Restriction Management",
         parentRoute: "/options/map_management"

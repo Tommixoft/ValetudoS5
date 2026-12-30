@@ -21,6 +21,7 @@ class ValetudoTimer extends SerializableEntity {
      * @param {Array<string>} [options.action.params.segment_ids]
      * @param {number} [options.action.params.iterations]
      * @param {boolean} [options.action.params.custom_order]
+     * @param {string} [options.action.params.saved_map_id]
      * 
      * @param {Array<ValetudoTimerPreActionDefinition>} [options.pre_actions]
      * 
@@ -56,7 +57,8 @@ class ValetudoTimer extends SerializableEntity {
  */
 ValetudoTimer.ACTION_TYPE = Object.freeze({
     FULL_CLEANUP: "full_cleanup",
-    SEGMENT_CLEANUP: "segment_cleanup"
+    SEGMENT_CLEANUP: "segment_cleanup",
+    RESTORE_SAVED_MAP: "restore_saved_map"
 });
 
 /**

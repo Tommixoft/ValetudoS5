@@ -6,6 +6,7 @@ import {useCapabilitiesSupported} from "../CapabilitiesProvider";
 import {Capability} from "../api";
 import React from "react";
 import RobotCoverageMapPage from "../map/RobotCoverageMapPage";
+import SavedMaps from "./SavedMaps";
 import SegmentCleaningSettings from "./SegmentCleaningSettings";
 
 const OptionsRouter = (): React.ReactElement => {
@@ -16,13 +17,17 @@ const OptionsRouter = (): React.ReactElement => {
         mapSegmentRenameCapabilitySupported,
 
         segmentCleaningSettingsSupported,
+
+        savedMapsSupported,
     ] = useCapabilitiesSupported(
         Capability.CombinedVirtualRestrictions,
 
         Capability.MapSegmentEdit,
         Capability.MapSegmentRename,
 
-        Capability.MapSegmentCleaningSettings
+        Capability.MapSegmentCleaningSettings,
+
+        Capability.SavedMaps
     );
 
     return (
@@ -43,6 +48,10 @@ const OptionsRouter = (): React.ReactElement => {
             {
                 segmentCleaningSettingsSupported &&
                 <Route path={"segment_cleaning_settings"} element={<SegmentCleaningSettings/>}/>
+            }
+            {
+                savedMapsSupported &&
+                <Route path={"saved_maps"} element={<SavedMaps/>}/>
             }
             {
                 combinedVirtualRestrictionsCapabilitySupported &&

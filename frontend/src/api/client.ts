@@ -41,6 +41,8 @@ import {
     TimerProperties,
     BatteryHealth,
     RechargeState,
+    SavedMap,
+    SavedMapsProperties,
     SegmentCleaningSettings,
     SegmentCleaningSettingsProperties,
     UpdaterConfiguration,
@@ -876,6 +878,38 @@ export const sendSegmentCleaningSettings = async (settings: SegmentCleaningSetti
 export const fetchSegmentCleaningSettingsProperties = async (): Promise<SegmentCleaningSettingsProperties> => {
     return valetudoAPI
         .get<SegmentCleaningSettingsProperties>(`/robot/capabilities/${Capability.MapSegmentCleaningSettings}/properties`)
+        .then(({data}) => {
+            return data;
+        });
+};
+
+export const fetchSavedMaps = async (): Promise<Array<SavedMap>> => {
+    return valetudoAPI
+        .get<Array<SavedMap>>(`/robot/capabilities/${Capability.SavedMaps}`)
+        .then(({data}) => {
+            return data;
+        });
+};
+
+export const sendSaveCurrentMap = async (name: string): Promise<void> => {
+    await valetudoAPI.post(`/robot/capabilities/${Capability.SavedMaps}`, {name: name});
+};
+
+export const sendRestoreSavedMap = async (id: string): Promise<void> => {
+    await valetudoAPI.put(`/robot/capabilities/${Capability.SavedMaps}/${id}`, {action: "restore"});
+};
+
+export const sendRenameSavedMap = async (id: string, name: string): Promise<void> => {
+    await valetudoAPI.put(`/robot/capabilities/${Capability.SavedMaps}/${id}`, {action: "rename", name: name});
+};
+
+export const deleteSavedMap = async (id: string): Promise<void> => {
+    await valetudoAPI.delete(`/robot/capabilities/${Capability.SavedMaps}/${id}`);
+};
+
+export const fetchSavedMapsProperties = async (): Promise<SavedMapsProperties> => {
+    return valetudoAPI
+        .get<SavedMapsProperties>(`/robot/capabilities/${Capability.SavedMaps}/properties`)
         .then(({data}) => {
             return data;
         });

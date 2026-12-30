@@ -75,6 +75,7 @@ const CAPABILITY_TYPE_TO_ROUTER_MAPPING = {
     [capabilities.RechargeControlCapability.TYPE]: capabilityRouters.RechargeControlCapabilityRouter,
     [capabilities.BatteryHealthCapability.TYPE]: capabilityRouters.BatteryHealthCapabilityRouter,
     [capabilities.MapSegmentCleaningSettingsCapability.TYPE]: capabilityRouters.MapSegmentCleaningSettingsCapabilityRouter,
+    [capabilities.SavedMapsCapability.TYPE]: capabilityRouters.SavedMapsCapabilityRouter,
     [capabilities.QuirksCapability.TYPE]: capabilityRouters.QuirksCapabilityRouter,
     [capabilities.WifiScanCapability.TYPE]: capabilityRouters.WifiScanCapabilityRouter,
     [capabilities.HighResolutionManualControlCapability.TYPE]: capabilityRouters.HighResolutionManualControlCapabilityRouter,

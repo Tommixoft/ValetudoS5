@@ -28,6 +28,7 @@ export enum Capability {
     RechargeControl = "RechargeControlCapability",
     BatteryHealth = "BatteryHealthCapability",
     MapSegmentCleaningSettings = "MapSegmentCleaningSettingsCapability",
+    SavedMaps = "SavedMapsCapability",
 }
 
 export type Point = {
@@ -187,7 +188,8 @@ export interface ConsumableProperties {
 
 export enum ValetudoTimerActionType {
     FULL_CLEANUP = "full_cleanup",
-    SEGMENT_CLEANUP = "segment_cleanup"
+    SEGMENT_CLEANUP = "segment_cleanup",
+    RESTORE_SAVED_MAP = "restore_saved_map"
 }
 
 export enum ValetudoTimerPreActionType {
@@ -510,6 +512,17 @@ export interface SegmentCleaningSettings {
 export interface SegmentCleaningSettingsProperties {
     fanSpeeds: Array<PresetValue>;
     maxIterations: number;
+}
+
+export interface SavedMap {
+    id: string;
+    name: string;
+    timestamp: string;
+}
+
+export interface SavedMapsProperties {
+    maxSavedMaps: number;
+    maxNameLength: number;
 }
 
 export interface UpdaterConfiguration {

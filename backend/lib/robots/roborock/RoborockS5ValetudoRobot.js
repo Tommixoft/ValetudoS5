@@ -4,6 +4,7 @@ const MiioValetudoRobot = require("../MiioValetudoRobot");
 const QuirksCapability = require("../../core/capabilities/QuirksCapability");
 const RoborockAutomationRunner = require("./RoborockAutomationRunner");
 const RoborockBatteryHealthMonitor = require("./RoborockBatteryHealthMonitor");
+const RoborockDockMonitor = require("./RoborockDockMonitor");
 const RoborockFirmwareBatteryLevels = require("./RoborockFirmwareBatteryLevels");
 const RoborockQuirkFactory = require("./RoborockQuirkFactory");
 const RoborockRechargeController = require("./RoborockRechargeController");
@@ -44,14 +45,28 @@ class RoborockS5ValetudoRobot extends RoborockValetudoRobot {
             rechargeController: this.rechargeController
         });
         const batteryHealthMonitor = new RoborockBatteryHealthMonitor({robot: this});
+        /** @type {Array<import("./RoborockAutomationRunner").RoborockAutomation>} */
+        const automations = [
+            this.rechargeController,
+            this.segmentCleaningController,
+            batteryHealthMonitor
+        ];
+
+        if (this.config.get("embedded") === true) {
+            const dockMonitor = new RoborockDockMonitor({robot: this});
+
+            automations.push(dockMonitor);
+            this.registerCapability(new capabilities.RoborockSavedMapsCapability({
+                robot: this,
+                rechargeController: this.rechargeController,
+                segmentCleaningController: this.segmentCleaningController,
+                dockMonitor: dockMonitor
+            }));
+        }
 
         this.automationRunner = new RoborockAutomationRunner({
             robot: this,
-            automations: [
-                this.rechargeController,
-                this.segmentCleaningController,
-                batteryHealthMonitor
-            ]
+            automations: automations
         });
 
         this.registerCapability(new capabilities.RoborockRechargeControlCapability({

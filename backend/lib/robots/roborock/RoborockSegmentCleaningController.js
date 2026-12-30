@@ -105,6 +105,14 @@ class RoborockSegmentCleaningController {
 
     /**
      * @public
+     * @returns {boolean} also true if the robot is docked but some segments still have to be cleaned again
+     */
+    isCleanupPending() {
+        return this.cleanup !== null;
+    }
+
+    /**
+     * @public
      */
     start() {
         const progress = RoborockAutomationUtils.readStoredData(this.robot.config, PROGRESS_KEY);

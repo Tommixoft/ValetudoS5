@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-query";
 import {
     BasicControlCommand,
+    deleteSavedMap,
     deleteTimer,
     fetchCapabilities,
     fetchCarpetModeState,
@@ -71,10 +72,15 @@ import {
     uploadUpdaterBinary,
     fetchBatteryHealth,
     fetchRechargeState,
+    fetchSavedMaps,
+    fetchSavedMapsProperties,
     fetchSegmentCleaningSettings,
     fetchSegmentCleaningSettingsProperties,
     sendBatteryHealthReset,
     sendRechargeCommand,
+    sendRenameSavedMap,
+    sendRestoreSavedMap,
+    sendSaveCurrentMap,
     sendSegmentCleaningSettings,
     sendValetudoEventInteraction,
     sendValetudoLogLevel,
@@ -190,6 +196,8 @@ enum QueryKey {
     BatteryHealth = "battery_health",
     SegmentCleaningSettings = "segment_cleaning_settings",
     SegmentCleaningSettingsProperties = "segment_cleaning_settings_properties",
+    SavedMaps = "saved_maps",
+    SavedMapsProperties = "saved_maps_properties",
     RobotProperties = "robot_properties",
     ValetudoCustomizations = "valetudo_customizations",
 }
@@ -1195,6 +1203,59 @@ export const useSegmentCleaningSettingsPropertiesQuery = () => {
         queryFn: fetchSegmentCleaningSettingsProperties,
 
         staleTime: Infinity
+    });
+};
+
+export const useSavedMapsQuery = () => {
+    return useQuery({
+        queryKey: [QueryKey.SavedMaps],
+        queryFn: fetchSavedMaps
+    });
+};
+
+export const useSavedMapsPropertiesQuery = () => {
+    return useQuery({
+        queryKey: [QueryKey.SavedMapsProperties],
+        queryFn: fetchSavedMapsProperties,
+
+        staleTime: Infinity
+    });
+};
+
+export const useSaveCurrentMapMutation = () => {
+    return useValetudoFetchingMutation({
+        queryKey: [QueryKey.SavedMaps],
+        mutationFn: (name: string) => {
+            return sendSaveCurrentMap(name).then(fetchSavedMaps);
+        },
+        onError: useOnCommandError(Capability.SavedMaps)
+    });
+};
+
+export const useRestoreSavedMapMutation = () => {
+    return useMutation({
+        mutationFn: sendRestoreSavedMap,
+        onError: useOnCommandError(Capability.SavedMaps)
+    });
+};
+
+export const useRenameSavedMapMutation = () => {
+    return useValetudoFetchingMutation({
+        queryKey: [QueryKey.SavedMaps],
+        mutationFn: ({id, name}: {id: string, name: string}) => {
+            return sendRenameSavedMap(id, name).then(fetchSavedMaps);
+        },
+        onError: useOnCommandError(Capability.SavedMaps)
+    });
+};
+
+export const useDeleteSavedMapMutation = () => {
+    return useValetudoFetchingMutation({
+        queryKey: [QueryKey.SavedMaps],
+        mutationFn: (id: string) => {
+            return deleteSavedMap(id).then(fetchSavedMaps);
+        },
+        onError: useOnCommandError(Capability.SavedMaps)
     });
 };
 

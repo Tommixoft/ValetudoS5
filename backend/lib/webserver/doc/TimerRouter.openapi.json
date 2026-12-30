@@ -63,6 +63,21 @@
                     }
                   }
                 }
+              },
+              "restore_saved_map": {
+                "description": "A timer restoring a saved map every day at 02:00 UTC",
+                "value": {
+                  "enabled": true,
+                  "dow": [0,1,2,3,4,5,6],
+                  "hour": 2,
+                  "minute": 0,
+                  "action": {
+                    "type": "restore_saved_map",
+                    "params": {
+                      "saved_map_id": "8d3f0b1e-2f0c-4c57-9d0a-0d6a5b1c7e42"
+                    }
+                  }
+                }
               }
             }
           }
@@ -242,7 +257,8 @@
                       "type": "string",
                       "enum": [
                         "full_cleanup",
-                        "segment_cleanup"
+                        "segment_cleanup",
+                        "restore_saved_map"
                       ]
                     }
                   },

@@ -12,6 +12,7 @@ It adds:
 - [Custom battery levels](#custom-battery-levels) for returning to the dock and for continuing the cleanup, also from [Home Assistant](#home-assistant).
   Continuing exactly where the robot stopped **requires firmware 2034**
 - [Room settings](#room-settings): a different fan speed and number of cleanings for each room
+- [Saved maps](#saved-maps): save the map under a name and restore it with a button or automatically at a set time
 - [Battery health](#battery-health): see how much the robot gets done with its battery and if it is wearing out
 - [Updates](#update-you-already-have-valetudos5) from the [releases of this fork](https://github.com/Tommixoft/ValetudoS5/releases) or by uploading a file. The official releases are never installed,
   as they don't have these changes.
@@ -81,6 +82,32 @@ You can find them in **Options → Map → Room Settings**:
 - It works for full cleanups and selected rooms, but not for zones.
 - If you reset the map, the room settings are deleted.
 
+### Saved maps
+
+If a door is closed during a cleanup, the robot might remember it as a wall and then refuse to clean the room behind it, even with the door open.
+With saved maps, you save the map while everything on it is right and restore it whenever you need it.
+
+You can find them in **Options → Map → Saved Maps**:
+
+<img src="assets/screenshots/saved_maps.png" width="640" alt="The saved maps with the buttons to restore, rename and delete them">
+
+- **Save current map:** You can save up to 5 maps and give each one a name. A saved map includes the rooms and their names as well as all **virtual walls and no-go zones**. It takes up less than 1 MB.
+- **Restore:** The saved map replaces the current one, and the virtual walls and no-go zones are restored with it, exactly as they were when you saved the map.
+  The ones that you added or changed since then are lost. If you still need the current map, save it first.
+- Both only work if the robot has been in the dock for at least a minute and has finished its cleanup. After a restart of the robot or Valetudo, wait two minutes.
+- Room settings and timers aren't part of a saved map. If you have split or joined rooms since you saved it, check if they still belong to the right rooms.
+- Restoring a map replaces the first of the three snapshots that the firmware creates by itself.
+  If you already use a script that restores a map in the same way, disable it so that they don't get in each other's way.
+
+#### Restore a map automatically
+
+Add a timer with the action **Restore saved map**, for example to start every day with the good map:
+
+<img src="assets/screenshots/saved_maps_timer.png" width="418" alt="A timer that restores a saved map every night">
+
+Choose a time at which the robot is usually in the dock. If it isn't, or if it hasn't finished its cleanup, nothing is restored until the next scheduled time.
+If you also use a timer for a cleanup, restore the map at least a few minutes earlier. Many robots restart once every night, so don't choose exactly that time.
+
 ### Battery health
 
 You can find it in **Robot → Battery** in the menu:
@@ -94,6 +121,7 @@ If you replace the battery, press **Battery replaced** to start over.
 ### Has this been tested?
 
 That the robot returns early and continues in the middle of a room was confirmed on a real S5 with firmware 2034, using a script that changes the level in the same way.
+Restoring a map was also done on a real S5 with a script that uses the same files and the same command.
 Everything else was only tested with a simulated robot. The Valetudo log shows what it does and why.
 The screenshots show example data.
 

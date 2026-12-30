@@ -28,6 +28,7 @@ import {TimerActionControlProps, TimerPreActionControlProps} from "./types";
 import {
     ActionFallbackControls,
     FullCleanupActionControls,
+    RestoreSavedMapActionControls,
     SegmentCleanupActionControls,
     validateParams,
 } from "./ActionControls";
@@ -39,6 +40,7 @@ const actionControls: Record<
 > = {
     [ValetudoTimerActionType.FULL_CLEANUP]: FullCleanupActionControls,
     [ValetudoTimerActionType.SEGMENT_CLEANUP]: SegmentCleanupActionControls,
+    [ValetudoTimerActionType.RESTORE_SAVED_MAP]: RestoreSavedMapActionControls,
 };
 
 const preActionControls: Record<

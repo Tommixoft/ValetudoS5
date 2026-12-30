@@ -20,6 +20,7 @@ module.exports = {
     PresetSelectionCapability: require("./PresetSelectionCapability"),
     QuirksCapability: require("./QuirksCapability"),
     RechargeControlCapability: require("./RechargeControlCapability"),
+    SavedMapsCapability: require("./SavedMapsCapability"),
     SpeakerTestCapability: require("./SpeakerTestCapability"),
     SpeakerVolumeControlCapability: require("./SpeakerVolumeControlCapability"),
     TotalStatisticsCapability: require("./TotalStatisticsCapability"),

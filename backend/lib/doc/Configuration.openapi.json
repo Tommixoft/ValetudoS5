@@ -386,7 +386,8 @@
                 "type": "string",
                 "enum": [
                   "full_cleanup",
-                  "segment_cleanup"
+                  "segment_cleanup",
+                  "restore_saved_map"
                 ]
               },
               "params": {
@@ -412,6 +413,9 @@
                   },
                   "custom_order": {
                     "type": "boolean"
+                  },
+                  "saved_map_id": {
+                    "type": "string"
                   }
                 }
               }

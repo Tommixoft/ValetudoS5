@@ -202,6 +202,7 @@ describe("RoborockSegmentCleaningController", () => {
             await finishCleanup();
             await robot.report(STATUS.DOCKED, 80);
             assert.deepStrictEqual(robot.takeSentCommands(), []);
+            assert.strictEqual(controller.isCleanupPending(), false);
         });
 
         it("cleans segments again after a full cleanup started with the button on the robot", async () => {
@@ -374,6 +375,7 @@ describe("RoborockSegmentCleaningController", () => {
             await finishCleanup(25);
             await robot.report(STATUS.DOCKED, 79);
             assert.deepStrictEqual(robot.takeSentCommands(), []);
+            assert.strictEqual(controller.isCleanupPending(), true);
 
             robot.dnd.enabled = true;
             robot.dnd.start = {hour: 12, minute: 0};

@@ -16,6 +16,7 @@ module.exports = {
     PresetSelectionCapabilityRouter: require("./PresetSelectionCapabilityRouter"),
     QuirksCapabilityRouter: require("./QuirksCapabilityRouter"),
     RechargeControlCapabilityRouter: require("./RechargeControlCapabilityRouter"),
+    SavedMapsCapabilityRouter: require("./SavedMapsCapabilityRouter"),
     SimpleToggleCapabilityRouter: require("./SimpleToggleCapabilityRouter"),
     SpeakerTestCapabilityRouter: require("./SpeakerTestCapabilityRouter"),
     SpeakerVolumeControlCapabilityRouter: require("./SpeakerVolumeControlCapabilityRouter"),
