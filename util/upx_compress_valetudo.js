@@ -48,9 +48,14 @@ const binaries = {
  */
 console.log("Starting UPX compression");
 
-Object.values(binaries).forEach(async (b,i) => {
+Object.entries(binaries).forEach(async ([name, b]) => {
+    if (!fs.existsSync(b.built)) {
+        console.log("Skipping " + b.built + " as it was not built");
+
+        return;
+    }
+
     console.log("Compressing " + b.built);
-    const name = Object.keys(binaries)[i];
 
     console.time(name);
 

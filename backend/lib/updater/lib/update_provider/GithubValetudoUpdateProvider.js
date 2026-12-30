@@ -14,7 +14,29 @@ class GithubValetudoUpdateProvider extends ValetudoUpdateProvider {
             throw new Error("GithubValetudoUpdateProvider: Received invalid releases response");
         }
 
-        return this.parseReleaseOverviewApiResponse(rawReleasesResponse.data);
+        return this.removeSupersededReleases(
+            this.parseReleaseOverviewApiResponse(rawReleasesResponse.data)
+        );
+    }
+
+    /**
+     * The updater installs one release after the other, as each upstream version may contain migrations.
+     * Releases of this fork that are based on the same upstream version can be skipped
+     *
+     * @private
+     * @param {Array<import("./ValetudoRelease")>} releases from new to old
+     * @return {Array<import("./ValetudoRelease")>}
+     */
+    removeSupersededReleases(releases) {
+        const seenUpstreamVersions = new Set();
+
+        return releases.filter(release => {
+            const [upstreamVersion] = release.version.split(FORK_VERSION_SEPARATOR);
+            const isLatest = !seenUpstreamVersions.has(upstreamVersion);
+            seenUpstreamVersions.add(upstreamVersion);
+
+            return isLatest || release.version === this.getCurrentVersion();
+        });
     }
 
     /**
@@ -97,9 +119,12 @@ class GithubValetudoUpdateProvider extends ValetudoUpdateProvider {
 }
 
 
+// E.g. 2026.12.0-s5.3
+const FORK_VERSION_SEPARATOR = "-s5.";
+
 GithubValetudoUpdateProvider.TYPE = "github";
 
-GithubValetudoUpdateProvider.RELEASES_URL = "https://api.github.com/repos/Hypfer/Valetudo/releases";
+GithubValetudoUpdateProvider.RELEASES_URL = "https://api.github.com/repos/Tommixoft/ValetudoS5/releases?per_page=100";
 GithubValetudoUpdateProvider.MANIFEST_NAME = "valetudo_release_manifest.json";
 
 

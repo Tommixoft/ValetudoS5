@@ -1,4 +1,9 @@
 export const AboutText = `
+You are using <a href="https://github.com/Tommixoft/ValetudoS5" rel="noopener" target="_blank">ValetudoS5</a>, an unofficial fork of Valetudo for the Roborock S5.
+Please don't report problems with it to the Valetudo project. Everything below is about the original.
+
+---
+
 Valetudo is made, managed, maintained and more by me,
 <a href="https://hypfer.de" rel="noopener" target="_blank">Sören Beye</a>, with occasional contributions by
 <a href="https://github.com/Hypfer/Valetudo/graphs/contributors" rel="noopener" target="_blank">these awesome people</a>.

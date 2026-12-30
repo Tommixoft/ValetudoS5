@@ -463,7 +463,7 @@ const SystemInformation = (): React.ReactElement => {
                     >
                         <CardContent>
                             <Typography variant="h6" gutterBottom>
-                                Valetudo
+                                ValetudoS5
                             </Typography>
                             <Divider/>
                             {valetudoInformationView}

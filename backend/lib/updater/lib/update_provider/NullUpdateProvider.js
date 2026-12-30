@@ -17,6 +17,4 @@ class NullUpdateProvider extends ValetudoUpdateProvider {
     }
 }
 
-NullUpdateProvider.TYPE = "null";
-
 module.exports = NullUpdateProvider;
