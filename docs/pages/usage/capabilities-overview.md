@@ -108,6 +108,12 @@ This capability enables you to list all existing map snapshots as well as restor
 Snapshots are made automatically by the robots' firmware. They're basically backups.
 Use this if your robot has lost track of where it is and somehow corrupted the map.
 
+## SavedMapsCapability
+
+This capability enables you to save the current map under a name and to restore it later, either manually or with a timer.
+
+Unlike the snapshots of the MapSnapshotCapability, saved maps are never replaced or deleted by the firmware.
+
 ## PersistentMapControlCapability
 
 This capability enables you to control whether the robot persists its map across cleanups. When
