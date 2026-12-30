@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const fs = require("fs");
-const packageJson = require("../package.json");
+const forkVersion = require("./fork_version");
 const path = require("path");
 
 function GET_COMMIT_ID() {
@@ -22,7 +22,7 @@ function GET_COMMIT_ID() {
 
 const manifest = {
     timestamp: new Date().toISOString(),
-    version: packageJson.version,
+    version: forkVersion,
     sha256sums: {
 
     }

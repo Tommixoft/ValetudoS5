@@ -45,15 +45,11 @@ class Updater {
         clearTimeout(this.pendingCleanupTimeout);
         this.cleanupHandler();
 
-        switch (ONLINE_UPDATES_ALLOWED ? updaterConfig.updateProvider.type : NullUpdateProvider.TYPE) {
+        switch (updaterConfig.updateProvider.type) {
+            // The nightly builds of the upstream project do not contain the changes of this fork
+            case GithubValetudoNightlyUpdateProvider.TYPE:
             case GithubValetudoUpdateProvider.TYPE:
                 this.updateProvider = new GithubValetudoUpdateProvider();
-                break;
-            case GithubValetudoNightlyUpdateProvider.TYPE:
-                this.updateProvider = new GithubValetudoNightlyUpdateProvider();
-                break;
-            case NullUpdateProvider.TYPE:
-                this.updateProvider = new NullUpdateProvider();
                 break;
             default:
                 Logger.error(`Invalid UpdateProvider ${updaterConfig.updateProvider.type}`);
@@ -78,10 +74,8 @@ class Updater {
      * @return {void}
      */
     triggerCheck(force) {
-        if (!ONLINE_UPDATES_ALLOWED) {
-            throw new Error("This build of Valetudo can only be updated by uploading a binary");
-        }
         if (
+            this.state.busy ||
             !(
                 this.state instanceof States.ValetudoUpdaterIdleState ||
                 this.state instanceof States.ValetudoUpdaterErrorState ||
@@ -251,10 +245,6 @@ class Updater {
         });
     }
 }
-
-// The upstream releases on GitHub do not contain the changes of this build, so installing one would remove them.
-// This intentionally takes precedence over the configuration, as existing ones have a GitHub provider configured
-const ONLINE_UPDATES_ALLOWED = false;
 
 Updater.SPACE_REQUIREMENTS = 40 * 1024 * 1024;
 Updater.ARCHITECTURES = {

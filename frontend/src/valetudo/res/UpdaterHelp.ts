@@ -3,9 +3,11 @@ export const UpdaterHelp = `
 
 The Valetudo updater is a convenience feature aiming to make life with Valetudo a bit easier.
 
-This build never searches for or downloads new versions, because the official releases do not contain its changes.
-Instead, you can upload a Valetudo binary for the architecture of your robot. Afterwards, use "Apply Update" to install it.
-The robot has to be docked. If it isn't applied within 10 minutes, the uploaded binary will be discarded.
+As it is built with privacy in mind, you will have to manually click a button to make it search for newer versions.
+It uses the releases of [ValetudoS5](https://github.com/Tommixoft/ValetudoS5/releases), because the official ones do not contain its changes.
+
+You can also upload a Valetudo binary for the architecture of your robot. Afterwards, use "Apply Update" to install it.
+The robot has to be docked. If it isn't applied within 10 minutes, the binary will be discarded.
 
 **Note: The updater can only check if the uploaded file is a program for the architecture of your robot. If it isn't a working
 Valetudo binary, you will need SSH access to restore it.**

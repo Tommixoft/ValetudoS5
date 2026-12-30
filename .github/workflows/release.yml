@@ -1,150 +1,91 @@
-{
-  'name': 'Release',
-  'on': { 'release': { 'types': ['published'] } },
-  'jobs':
-    {
-      'publish-release':
-        {
-          'runs-on': 'ubuntu-latest',
-          'strategy': { 'matrix': { 'node-version': ['22.x'] } },
-          'steps':
-            [
-              { 'uses': 'actions/checkout@v6' },
-              {
-                'name': 'Use Node.js ${{ matrix.node-version }}',
-                'uses': 'actions/setup-node@v6',
-                'with': { 'node-version': '${{ matrix.node-version }}' },
-              },
-              { 'name': 'Install', 'run': 'npm ci' },
-              {
-                'name': 'Generate OpenAPI Docs',
-                'run': 'npm run build_openapi_schema',
-              },
-              {
-                'name': 'Build Valetudo frontend',
-                'run': 'npm run build --workspace=frontend',
-              },
-              {
-                'name': 'Build Valetudo armv7',
-                'run': 'npm run build_armv7 --workspace=backend',
-              },
-              {
-                'name': 'Build Valetudo armv7 lowmem',
-                'run': 'npm run build_armv7_lowmem --workspace=backend',
-              },
-              {
-                'name': 'Build Valetudo aarch64',
-                'run': 'npm run build_aarch64 --workspace=backend',
-              },
+name: Release
 
-              {
-                'name': 'Upload Valetudo armv7',
-                'uses': 'hypfer/upload-release-asset@v1.2.0',
-                'env': { 'GITHUB_TOKEN': '${{ secrets.GITHUB_TOKEN }}' },
-                'with':
-                  {
-                    'upload_url': '${{ github.event.release.upload_url }}',
-                    'asset_path': './build/armv7/valetudo',
-                    'asset_name': 'valetudo-armv7',
-                    'asset_content_type': 'binary/octet-stream',
-                  },
-              },
-              {
-                'name': 'Upload Valetudo armv7 lowmem',
-                'uses': 'hypfer/upload-release-asset@v1.2.0',
-                'env': { 'GITHUB_TOKEN': '${{ secrets.GITHUB_TOKEN }}' },
-                'with':
-                  {
-                    'upload_url': '${{ github.event.release.upload_url }}',
-                    'asset_path': './build/armv7/valetudo-lowmem',
-                    'asset_name': 'valetudo-armv7-lowmem',
-                    'asset_content_type': 'binary/octet-stream',
-                  },
-              },
-              {
-                'name': 'Upload Valetudo aarch64',
-                'uses': 'hypfer/upload-release-asset@v1.2.0',
-                'env': { 'GITHUB_TOKEN': '${{ secrets.GITHUB_TOKEN }}' },
-                'with':
-                  {
-                    'upload_url': '${{ github.event.release.upload_url }}',
-                    'asset_path': './build/aarch64/valetudo',
-                    'asset_name': 'valetudo-aarch64',
-                    'asset_content_type': 'binary/octet-stream',
-                  },
-              },
+on:
+  push:
+    branches: ["master"]
+    paths:
+      - '**'
+      - '!**.md'
+      - '!.github/**'
+      - '!assets/screenshots/**'
+      - '!docs/**'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
 
-              {
-                'name': 'UPX-compress valetudo binaries',
-                'run': 'npm run upx',
-              },
-              {
-                'name': 'Upload Valetudo armv7.upx',
-                'uses': 'hypfer/upload-release-asset@v1.2.0',
-                'env': { 'GITHUB_TOKEN': '${{ secrets.GITHUB_TOKEN }}' },
-                'with':
-                  {
-                    'upload_url': '${{ github.event.release.upload_url }}',
-                    'asset_path': './build/armv7/valetudo.upx',
-                    'asset_name': 'valetudo-armv7.upx',
-                    'asset_content_type': 'binary/octet-stream',
-                  },
-              },
-              {
-                'name': 'Upload Valetudo armv7 lowmem.upx',
-                'uses': 'hypfer/upload-release-asset@v1.2.0',
-                'env': { 'GITHUB_TOKEN': '${{ secrets.GITHUB_TOKEN }}' },
-                'with':
-                  {
-                    'upload_url': '${{ github.event.release.upload_url }}',
-                    'asset_path': './build/armv7/valetudo-lowmem.upx',
-                    'asset_name': 'valetudo-armv7-lowmem.upx',
-                    'asset_content_type': 'binary/octet-stream',
-                  },
-              },
-              {
-                'name': 'Upload Valetudo aarch64.upx',
-                'uses': 'hypfer/upload-release-asset@v1.2.0',
-                'env': { 'GITHUB_TOKEN': '${{ secrets.GITHUB_TOKEN }}' },
-                'with':
-                  {
-                    'upload_url': '${{ github.event.release.upload_url }}',
-                    'asset_path': './build/aarch64/valetudo.upx',
-                    'asset_name': 'valetudo-aarch64.upx',
-                    'asset_content_type': 'binary/octet-stream',
-                  },
-              },
+permissions:
+  contents: write
 
-              {
-                'name': 'Build manifest',
-                'run': 'npm run build_release_manifest',
-              },
-              {
-                'name': 'Upload manifest',
-                'uses': 'hypfer/upload-release-asset@v1.2.0',
-                'env': { 'GITHUB_TOKEN': '${{ secrets.GITHUB_TOKEN }}' },
-                'with':
-                  {
-                    'upload_url': '${{ github.event.release.upload_url }}',
-                    'asset_path': './build/valetudo_release_manifest.json',
-                    'asset_name': 'valetudo_release_manifest.json',
-                    'asset_content_type': 'application/json',
-                  },
-              },
-              
-              {
-                'name': 'Upload OpenAPI spec',
-                'uses': 'hypfer/upload-release-asset@v1.2.0',
-                'env': { 'GITHUB_TOKEN': '${{ secrets.GITHUB_TOKEN }}' },
-                'with':
-                  {
-                    'upload_url': '${{ github.event.release.upload_url }}',
-                    'asset_path': './build/valetudo.openapi.schema.json',
-                    'asset_name': 'valetudo.openapi.schema.json',
-                    'asset_content_type': 'application/json',
-                  },
-              },
-            ],
-        },
-    },
-}
+concurrency:
+  group: "release"
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      # The releases of this fork are named after the upstream version they are based on, e.g. 2026.12.0-s5.3
+      - name: Determine version
+        run: |
+          # Otherwise, running the workflow for an old commit again would offer old code as the newest version
+          if [ -n "$(git tag --list '*-s5.*' --contains HEAD)" ]; then
+            echo "::error::This commit is already part of a release"
+            exit 1
+          fi
+          upstream_version="$(node -p "require('./package.json').version")"
+          previous_number="$(git tag --list "$upstream_version-s5.*" | sed 's/.*-s5\.//' | sort -n | tail -n 1)"
+          echo "VALETUDO_RELEASE_VERSION=$upstream_version-s5.$((${previous_number:-0} + 1))" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate code and OpenAPI docs
+        run: |
+          npm run pre_build --workspace=backend
+          npm run build_openapi_schema
+
+      - name: Check
+        run: |
+          npm run ts-check_all
+          npm run lint_all
+          npm test --workspace=backend
+
+      - name: Build
+        run: |
+          npm run build --workspace=frontend
+          npm run build_armv7 --workspace=backend
+          npm run upx
+          npm run build_release_manifest
+
+      - name: Write changelog
+        run: |
+          previous_release="$(git tag --list '*-s5.*' --sort=-version:refname | head -n 1)"
+          if [ -n "$previous_release" ]; then
+            git log --no-merges --format='- %s' "$previous_release..HEAD" > ./build/changelog.md
+          else
+            echo "- First release" > ./build/changelog.md
+          fi
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir ./build/release
+          cp ./build/armv7/valetudo ./build/release/valetudo-armv7
+          cp ./build/armv7/valetudo.upx ./build/release/valetudo-armv7.upx
+          cp ./build/valetudo_release_manifest.json ./build/release/
+          gh release create "$VALETUDO_RELEASE_VERSION" ./build/release/* \
+            --target "$GITHUB_SHA" \
+            --title "$VALETUDO_RELEASE_VERSION" \
+            --notes-file ./build/changelog.md

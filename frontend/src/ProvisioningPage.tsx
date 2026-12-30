@@ -228,7 +228,7 @@ const ProvisioningPage = (): React.ReactElement => {
         }
 
         const items: Array<[header: string, body: string]> = [
-            ["Valetudo", version.release],
+            ["ValetudoS5", version.release],
             ["Manufacturer", robotInformation.manufacturer],
             ["Model", robotInformation.modelName]
         ];

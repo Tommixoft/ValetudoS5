@@ -378,9 +378,9 @@ const ValetudoAppBar: React.FunctionComponent<{ paletteMode: PaletteMode, setPal
         });
 
         if (ret !== "") {
-            document.title = `Valetudo - ${ret}`;
+            document.title = `ValetudoS5 - ${ret}`;
         } else {
-            document.title = "Valetudo";
+            document.title = "ValetudoS5";
         }
 
         return currentMenuEntry.title;

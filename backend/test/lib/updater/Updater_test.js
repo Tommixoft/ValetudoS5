@@ -8,9 +8,9 @@ const { once } = require("events");
 const { Readable, Writable } = require("stream");
 
 const entities = require("../../../lib/entities");
+const GithubValetudoUpdateProvider = require("../../../lib/updater/lib/update_provider/GithubValetudoUpdateProvider");
 const LinuxTools = require("../../../lib/utils/LinuxTools");
 const Logger = require("../../../lib/Logger");
-const NullUpdateProvider = require("../../../lib/updater/lib/update_provider/NullUpdateProvider");
 const States = require("../../../lib/entities/core/updater");
 const Steps = require("../../../lib/updater/lib/steps");
 const Updater = require("../../../lib/updater/Updater");
@@ -93,13 +93,12 @@ describe("Updater", () => {
     }
 
     for (const type of ["github", "github_nightly"]) {
-        it(`never uses the ${type} provider`, () => {
+        it(`uses the releases of this fork with a ${type} configuration`, () => {
             config.updater.updateProvider.type = type;
             onConfigUpdate("updater");
 
-            assert.ok(updater.updateProvider instanceof NullUpdateProvider);
-            assert.throws(() => updater.triggerCheck(true), /only be updated by uploading/);
-            assert.throws(() => updater.triggerDownload());
+            assert.ok(updater.updateProvider instanceof GithubValetudoUpdateProvider);
+            assert.match(GithubValetudoUpdateProvider.RELEASES_URL, /\/ValetudoS5\/releases\?/);
         });
     }
 
@@ -118,6 +117,22 @@ describe("Updater", () => {
 
         await assert.rejects(upload(createBinary(ELF_MACHINE_ARM)), /idle or error/);
         assert.strictEqual(updater.state, state);
+    });
+
+    it("rejects a check while a binary is being uploaded", async () => {
+        const unfinishedUpload = new Readable({
+            read: () => {
+                // Never provides any data
+            }
+        });
+        const rejectedUpload = assertRejected(updater.upload(unfinishedUpload, 4096), /Error while receiving/);
+
+        assert.throws(() => updater.triggerCheck(false), /idle or error/);
+        assert.strictEqual(updater.state.busy, true);
+
+        await new Promise(setImmediate);
+        unfinishedUpload.destroy(new Error("aborted"));
+        await rejectedUpload;
     });
 
     it("rejects a binary for a different architecture", async () => {

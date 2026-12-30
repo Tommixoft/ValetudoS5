@@ -153,7 +153,7 @@ const UpdaterStateComponent : React.FunctionComponent<{ state: UpdaterState | un
                             defaultExpanded={true}
                         >
                             <AccordionSummary expandIcon={<ExpandMoreIcon/>}>
-                                <Typography>Changelog for Valetudo {state.version}</Typography>
+                                <Typography>Changelog for ValetudoS5 {state.version}</Typography>
                             </AccordionSummary>
                             <AccordionDetails>
                                 <Box style={{width:"100%", paddingLeft: "1rem", paddingRight:"1rem"}}>
@@ -172,8 +172,8 @@ const UpdaterStateComponent : React.FunctionComponent<{ state: UpdaterState | un
                 case "ValetudoUpdaterIdleState":
                     return (
                         <Typography>
-                            You are currently running Valetudo {state.currentVersion}.<br/>
-                            To update, upload a Valetudo binary that was built for this robot.
+                            You are currently running ValetudoS5 {state.currentVersion}.<br/>
+                            You can check for a newer version or upload a Valetudo binary that was built for this robot.
                         </Typography>
                     );
                 case "ValetudoUpdaterApplyPendingState":
@@ -190,7 +190,7 @@ const UpdaterStateComponent : React.FunctionComponent<{ state: UpdaterState | un
                             <Typography
                                 sx={{textAlign:"center", paddingBottom: "2rem"}}
                             >
-                                You are already running the latest version of Valetudo ({state.currentVersion})
+                                You are already running the latest version of ValetudoS5 ({state.currentVersion})
                             </Typography>
                             {
                                 state.changelog &&
@@ -199,7 +199,7 @@ const UpdaterStateComponent : React.FunctionComponent<{ state: UpdaterState | un
                                 >
                                     <AccordionSummary expandIcon={<ExpandMoreIcon/>}>
                                         <Typography sx={{ wordBreak: "break-all" }}>
-                                            Changelog for Valetudo {state.currentVersion}
+                                            Changelog for ValetudoS5 {state.currentVersion}
                                         </Typography>
                                     </AccordionSummary>
                                     <AccordionDetails>
@@ -241,7 +241,7 @@ const UpdaterStateComponent : React.FunctionComponent<{ state: UpdaterState | un
                     state.__class === "ValetudoUpdaterApplyPendingState" && !state.busy &&
                     <Typography color="red" style={{marginTop:"1rem", width: "80%"}}>
                         Please keep in mind that each update can require troubleshooting post-update.<br/>
-                        If the uploaded file is not a working Valetudo binary, you will need SSH access to the robot to restore it.
+                        If the new version doesn&apos;t start, you will need SSH access to the robot to restore the previous one.
                     </Typography>
                 }
             </Grid2>
@@ -265,7 +265,10 @@ const UpdaterControls : React.FunctionComponent<{ state: UpdaterState}> = ({
                         state.__class === "ValetudoUpdaterErrorState" ||
                         state.__class === "ValetudoUpdaterNoUpdateRequiredState"
                     ) &&
-                        <UploadUpdateControls busyState={state.busy}/>
+                        <Grid2 container spacing={1}>
+                            <UploadUpdateControls busyState={state.busy}/>
+                            <StartUpdateControls busyState={state.busy}/>
+                        </Grid2>
                 }
                 {
                     (
@@ -281,6 +284,28 @@ const UpdaterControls : React.FunctionComponent<{ state: UpdaterState}> = ({
                 }
             </Grid2>
         </Grid2>
+    );
+};
+
+const StartUpdateControls: React.FunctionComponent<{
+    busyState: boolean
+}> = ({
+    busyState
+}) => {
+    const {mutate: sendCommand, isPending: commandExecuting} = useUpdaterCommandMutation();
+
+    return (
+        <Button
+            loading={commandExecuting}
+            variant="outlined"
+            disabled={busyState}
+            onClick={() => {
+                sendCommand("check");
+            }}
+            sx={{mt: 1, mb: 1}}
+        >
+            Check for Updates
+        </Button>
     );
 };
 
@@ -348,7 +373,7 @@ const DownloadUpdateControls: React.FunctionComponent<{
                 title="Download Update?"
                 text={(
                     <>
-                        Do you want to download the displayed Valetudo update?<br/>
+                        Do you want to download the displayed ValetudoS5 update?<br/>
                         Please make sure to fully read the provided changelog as it may contain breaking changes as well as other relevant information.
                     </>
                 )}
@@ -388,7 +413,7 @@ const ApplyUpdateControls: React.FunctionComponent<{
             </Button>
             <ConfirmationDialog
                 title="Apply Update?"
-                text="Do you want to install the uploaded binary? The robot may reboot during this procedure."
+                text="Do you want to install this version? The robot may reboot during this procedure."
                 open={dialogOpen}
                 onClose={() => {
                     setDialogOpen(false);
