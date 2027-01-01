@@ -7,6 +7,7 @@ const EntityCategory = require("../homeassistant/EntityCategory");
 const InLineHassComponent = require("../homeassistant/components/InLineHassComponent");
 const PropertyMqttHandle = require("../handles/PropertyMqttHandle");
 const RechargeControlCapability = require("../../core/capabilities/RechargeControlCapability");
+const RemovedHassComponent = require("../homeassistant/components/RemovedHassComponent");
 const stateAttrs = require("../../entities/state/attributes");
 
 class RechargeControlCapabilityMqttHandle extends CapabilityMqttHandle {
@@ -101,17 +102,11 @@ class RechargeControlCapabilityMqttHandle extends CapabilityMqttHandle {
             }).also((prop) => {
                 this.controller.withHass((hass) => {
                     prop.attachHomeAssistantComponent(
-                        new InLineHassComponent({
+                        new RemovedHassComponent({
                             hass: hass,
                             robot: this.robot,
                             name: this.capability.getType() + "_continue",
-                            friendlyName: "Continue cleanup",
-                            componentType: ComponentType.BUTTON,
-                            autoconf: {
-                                command_topic: prop.getBaseTopic() + "/set",
-                                payload_press: Commands.BASIC.PERFORM,
-                                icon: "mdi:play-circle-outline"
-                            }
+                            componentType: ComponentType.BUTTON
                         })
                     );
                 });

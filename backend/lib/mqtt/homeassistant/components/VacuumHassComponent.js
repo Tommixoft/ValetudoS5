@@ -3,6 +3,7 @@ const Commands = require("../../common/Commands");
 const ComponentType = require("../ComponentType");
 const HassAnchor = require("../HassAnchor");
 const HassComponent = require("./HassComponent");
+const Logger = require("../../../Logger");
 
 class VacuumHassComponent extends HassComponent {
     /**
@@ -18,6 +19,7 @@ class VacuumHassComponent extends HassComponent {
 
         this.basicControlCap = this.robot.capabilities[capabilities.BasicControlCapability.TYPE];
         this.locateCap = this.robot.capabilities[capabilities.LocateCapability.TYPE];
+        this.rechargeControlCap = this.robot.capabilities[capabilities.RechargeControlCapability.TYPE];
     }
 
     getAutoconf() {
@@ -94,7 +96,7 @@ class VacuumHassComponent extends HassComponent {
             [this.getBaseTopic() + "/command"]: async (value) => {
                 switch (value) {
                     case Commands.BASIC_CONTROL.START:
-                        await this.basicControlCap.start();
+                        await this.startOrContinueCleanup();
                         break;
                     case Commands.BASIC_CONTROL.STOP:
                         await this.basicControlCap.stop();
@@ -112,6 +114,46 @@ class VacuumHassComponent extends HassComponent {
             },
         };
     }
+
+    /**
+     * With a regular start, Valetudo forgets the cleanup that it was about to continue after recharging
+     *
+     * @private
+     * @return {Promise<void>}
+     */
+    async startOrContinueCleanup() {
+        if (await this.isRechargingInDock()) {
+            try {
+                await this.rechargeControlCap.continueCleanup();
+
+                return;
+            } catch (e) {
+                // The robot might have received the command even if there was no response
+                if (await this.isRechargingInDock()) {
+                    throw e;
+                }
+
+                Logger.info(`Starting a regular cleanup, because the interrupted one can't be continued: ${e.message}`);
+            }
+        }
+
+        await this.basicControlCap.start();
+    }
+
+    /**
+     * @private
+     * @return {Promise<boolean>}
+     */
+    async isRechargingInDock() {
+        const rechargeState = await this.rechargeControlCap?.getState();
+
+        return DOCKED_RECHARGE_STATUSES.includes(rechargeState?.status);
+    }
 }
+
+const DOCKED_RECHARGE_STATUSES = [
+    capabilities.RechargeControlCapability.STATUS.RECHARGING,
+    capabilities.RechargeControlCapability.STATUS.WAITING
+];
 
 module.exports = VacuumHassComponent;

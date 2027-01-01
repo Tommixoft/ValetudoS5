@@ -68,7 +68,8 @@ If MQTT is set up, these appear in Home Assistant automatically:
 |---|---|
 | Recharge dock level, Recharge resume level | Change the levels, e.g. `40%` or `off` |
 | Recharge status | `none`, `returning`, `recharging` or `waiting` (for the end of the do not disturb time) |
-| Continue cleanup | The same as "Continue now" |
+
+The start button of the vacuum entity does the same as "Continue now" while the robot recharges, and it also continues a paused cleanup.
 
 ### Room settings
 
