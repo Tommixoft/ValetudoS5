@@ -182,6 +182,22 @@ class HassController {
             {qos: MqttCommonAttributes.QOS.AT_LEAST_ONCE, retain: true}
         );
     }
+
+    /**
+     * Delete a component's autoconf from the broker. This method is used by components internally, it shouldn't be called
+     * externally.
+     *
+     * @package
+     * @param {import("./components/HassComponent")} component
+     * @return {Promise<void>}
+     */
+    async deleteAutoconf(component) {
+        await this.controller.publishHass(
+            component.getAutoconfTopic(),
+            "",
+            {qos: MqttCommonAttributes.QOS.AT_LEAST_ONCE, retain: true}
+        );
+    }
 }
 
 module.exports = HassController;
